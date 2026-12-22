@@ -1,4 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using UptimeX.Application.Auth.Commands.ForgotPassword;
+using UptimeX.Application.Auth.Commands.Login;
+using UptimeX.Application.Auth.Commands.Logout;
+using UptimeX.Application.Auth.Commands.Refresh;
+using UptimeX.Application.Auth.Commands.Register;
+using UptimeX.Application.Auth.Commands.ResetPassword;
+using UptimeX.Application.Auth.Queries.GetMe;
 using UptimeX.Application.EndpointGroups.Commands.CreateGroup;
 using UptimeX.Application.EndpointGroups.Commands.DeleteGroup;
 using UptimeX.Application.EndpointGroups.Commands.UpdateGroup;
@@ -34,6 +41,17 @@ public static class DependencyInjection
         services.AddScoped<ListGroupsQueryValidator>();
         services.AddScoped<ListGroupsHandler>();
         services.AddScoped<DeleteGroupHandler>();
+
+        services.AddScoped<RegisterValidator>();
+        services.AddScoped<RegisterHandler>();
+        services.AddScoped<LoginHandler>();
+        services.AddScoped<GetMeHandler>();
+        services.AddScoped<RefreshHandler>();
+        services.AddScoped<LogoutHandler>();
+        services.AddScoped<ForgotPasswordValidator>();
+        services.AddScoped<ForgotPasswordHandler>();
+        services.AddScoped<ResetPasswordValidator>();
+        services.AddScoped<ResetPasswordHandler>();
 
         return services;
     }

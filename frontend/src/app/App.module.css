@@ -84,3 +84,16 @@
   margin: 0 auto;
   padding: 32px 24px 64px;
 }
+
+.userArea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.userName {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}

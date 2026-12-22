@@ -1,12 +1,11 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.1.0 → 1.2.0
-Bump rationale: MINOR — adds the leaf project UptimeX.Shared for cross-layer primitives such as
-PagedResult<T>, resolving the Domain/Application layering conflict in feature 001 tasks.
+Version change: 1.2.0 → 1.2.1
+Bump rationale: PATCH — documents the `Unauthorized` error type (401) already used by feature
+002-authentication-and-tenancy among the expected Result errors; no principle added or redefined.
 Modified principles:
-  - I. Arquitetura em Camadas e Isolamento de Domínio (adds Shared leaf project rule)
-  - VII. Simplicidade e Mínimo de Abstrações (five → six required projects, Shared guardrails)
+  - VI. Result Pattern no Backend (lists `Unauthorized` and its 401 ProblemDetails mapping)
 Added principles:
   - None
 Added sections:
@@ -101,12 +100,15 @@ reproduzíveis para validar integrações reais.
 
 O backend MUST usar um Result pattern próprio, sem biblioteca externa, com `Result`, `Result<T>`,
 `Error` e `ErrorType` em `UptimeX.Domain/Common`. Entidades de Domain e handlers de Application
-MUST retornar `Result`/`Result<T>` para erros esperados (validação, não encontrado e conflito), sem
+MUST retornar `Result`/`Result<T>` para erros esperados (validação, não encontrado, conflito e não
+autenticado — `ErrorType.Unauthorized` criado por `Error.Unauthorized(code, message)`), sem
 lançar exceções como controle de fluxo e sem alterar estado quando a operação falhar. Validações
 com FluentValidation MUST ser convertidas em erro de validação com mensagens por campo em PT-BR.
 Controllers MUST traduzir o resultado para ProblemDetails (RFC 9457): validação → 400 com `errors`
 por campo, não encontrado ou recurso de outro tenant → 404 genérico sem revelar existência e
-conflito → 409 com código estável. Exceções MUST ser reservadas a falhas inesperadas e capturadas
+conflito → 409 com código estável e não autenticado (credenciais, refresh token ou sessão
+inválidos) → 401 com `code` estável e mensagem uniforme que não revela a causa. Exceções MUST
+ser reservadas a falhas inesperadas e capturadas
 por middleware, que registra com Serilog e responde 500 genérico com identificador de correlação,
 sem detalhes internos ou segredos. Testes MUST cobrir caminhos de sucesso e falha sem esperar
 exceções para fluxos esperados.
@@ -205,4 +207,4 @@ Todo pull request e revisão MUST verificar conformidade com esta constituição
 ser justificadas explicitamente e aprovadas antes do merge; complexidade desnecessária MUST ser
 rejeitada. A conformidade MUST ser reavaliada em cada plano e antes de cada entrega.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
+**Version**: 1.2.1 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22

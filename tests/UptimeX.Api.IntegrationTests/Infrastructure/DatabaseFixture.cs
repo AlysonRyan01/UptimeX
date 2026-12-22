@@ -48,6 +48,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
 
+    public RealAuthWebApplicationFactory CreateRealAuthFactory(IReadOnlyDictionary<string, string?>? settings = null) =>
+        new(_container.GetConnectionString(), settings);
+
     public static void AddTenantHeaders(HttpClient client, Guid tenantId, Guid userId)
     {
         client.DefaultRequestHeaders.Remove("X-Test-Tenant-Id");

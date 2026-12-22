@@ -10,14 +10,23 @@ public sealed class FakeCurrentUser(Guid tenantId, Guid? userId = null) : ICurre
     public Guid TenantId { get; } = tenantId;
 
     public Guid UserId { get; } = userId ?? Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
+    public Guid SessionId { get; } = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 }
 
 public sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveChangesCalls { get; private set; }
 
+    public Exception? ThrowOnSave { get; set; }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        if (ThrowOnSave is not null)
+        {
+            throw ThrowOnSave;
+        }
+
         SaveChangesCalls++;
         return Task.CompletedTask;
     }

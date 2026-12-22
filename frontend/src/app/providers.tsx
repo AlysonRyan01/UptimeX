@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../components/ui/Toast';
+import { AuthProvider } from '../features/auth/AuthProvider';
+import type { AuthResult } from '../features/auth/api/authApi';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -20,14 +22,17 @@ export function createQueryClient(): QueryClient {
 interface ProvidersProps {
   children: ReactNode;
   queryClient?: QueryClient;
+  initialSession?: AuthResult | null;
 }
 
-export function Providers({ children, queryClient }: ProvidersProps) {
+export function Providers({ children, queryClient, initialSession }: ProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
 
   return (
     <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <AuthProvider initialSession={initialSession}>{children}</AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

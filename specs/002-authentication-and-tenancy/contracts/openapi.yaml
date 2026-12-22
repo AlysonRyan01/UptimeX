@@ -1,0 +1,259 @@
+openapi: 3.1.0
+info:
+  title: UptimeX API — Autenticação e Gestão de Usuários/Organizações
+  version: 1.0.0
+  description: |
+    Contrato REST da feature 002-authentication-and-tenancy. Acrescenta as rotas de autenticação e
+    passa a exigir JWT Bearer em todas as rotas da feature 001 (que não mudam de contrato, exceto
+    pela resposta 401 já prevista). O tenant é sempre derivado do token. O refresh token trafega
+    apenas no cookie `uptimex_rt` (HttpOnly, SameSite=Strict, Path=/api/v1/auth). Erros seguem
+    RFC 9457 (ProblemDetails) com mensagens em PT-BR.
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+    description: Cadastro, sessão e recuperação de senha
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Cria conta e organização e inicia a sessão
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Conta criada. Define o cookie de refresh token.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/ValidationProblem' }
+        '409':
+          description: E-mail já cadastrado (`code: email_already_registered`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Autentica com e-mail e senha
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Autenticado. Define o cookie de refresh token.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/ValidationProblem' }
+        '401':
+          description: |
+            Credenciais inválidas, conta bloqueada temporariamente ou inexistente
+            (`code: invalid_credentials`); resposta idêntica nos três casos.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refresh
+      summary: Renova a sessão usando o cookie de refresh token (rotação)
+      description: Sem corpo. Emite novo access token e substitui o cookie.
+      security: []
+      responses:
+        '200':
+          description: Sessão renovada; o refresh token anterior deixa de valer.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '401':
+          description: Cookie ausente, inválido, expirado, revogado ou reutilizado (`code: invalid_refresh_token`). Limpa o cookie.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Encerra a sessão atual
+      description: Idempotente. Aceita apenas o cookie de refresh token, de modo que funciona com o access token expirado. Não afeta outros dispositivos.
+      security: []
+      responses:
+        '204':
+          description: Sessão revogada (ou já inexistente). Limpa o cookie.
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Retorna o usuário e a organização autenticados
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dados do usuário autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      operationId: forgotPassword
+      summary: Solicita o link de redefinição de senha pelo WhatsApp
+      description: |
+        Resposta idêntica exista ou não a conta e independente do resultado da entrega. Quando a
+        conta existe, o link é enviado por WhatsApp ao número cadastrado; nenhum e-mail é enviado.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+      responses:
+        '202':
+          description: Solicitação aceita.
+        '400': { $ref: '#/components/responses/ValidationProblem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      operationId: resetPassword
+      summary: Define nova senha com o token recebido por WhatsApp
+      description: Consome o token, troca a senha, zera o bloqueio e revoga todas as sessões do usuário.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204':
+          description: Senha alterada; é necessário entrar novamente.
+        '400':
+          description: Dados inválidos ou token inválido, usado, expirado ou substituído (erro no campo `token`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ValidationProblemDetails' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token de 15 minutos com claims `sub`, `tenant_id` e `sid`. Vale somente enquanto a sessão estiver ativa.
+  headers:
+    RefreshCookie:
+      description: '`uptimex_rt=<token>; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800` (`Secure` em HTTPS).'
+      schema: { type: string }
+  responses:
+    Unauthenticated:
+      description: Token ausente, inválido, expirado ou sessão revogada.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ValidationProblem:
+      description: Dados inválidos, com `errors` por campo em PT-BR.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblemDetails' }
+    RateLimited:
+      description: Excesso de requisições (`code: rate_limited`).
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, whatsAppNumber, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        whatsAppNumber:
+          type: string
+          description: Formato internacional; aceita espaços, `+`, `-` e parênteses, normalizado para 8–15 dígitos.
+          examples: ['+55 11 91234-5678']
+        password: { type: string, minLength: 10, maxLength: 128, format: password }
+        organizationName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Opcional; padrão igual ao nome.
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { type: string }
+        newPassword: { type: string, minLength: 10, maxLength: 128, format: password }
+    AuthResult:
+      type: object
+      required: [accessToken, expiresInSeconds, user]
+      properties:
+        accessToken: { type: string }
+        expiresInSeconds: { type: integer, examples: [900] }
+        user: { $ref: '#/components/schemas/UserDto' }
+    UserDto:
+      type: object
+      required: [id, name, email, whatsAppNumber, organization]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        whatsAppNumber: { type: string }
+        organization:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+    ProblemDetails:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string }
+        traceId: { type: string }
+    ValidationProblemDetails:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }

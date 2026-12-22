@@ -76,3 +76,26 @@ public sealed class ResultTests
         Assert.Equal("none", Error.None.Code);
     }
 }
+
+public sealed class UnauthorizedResultTests
+{
+    [Fact]
+    public void Unauthorized_CreatesErrorWithCodeAndType()
+    {
+        var error = Error.Unauthorized("invalid_credentials", "Credenciais inválidas.");
+
+        Assert.Equal(ErrorType.Unauthorized, error.Type);
+        Assert.Equal("invalid_credentials", error.Code);
+        Assert.Equal("Credenciais inválidas.", error.Message);
+    }
+
+    [Fact]
+    public void Failure_WithUnauthorized_DoesNotThrow()
+    {
+        var result = Result.Failure<string>(Error.Unauthorized("invalid_refresh_token", "Sessão inválida."));
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
+        Assert.Throws<InvalidOperationException>(() => _ = result.Value);
+    }
+}

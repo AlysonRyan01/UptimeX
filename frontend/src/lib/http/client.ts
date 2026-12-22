@@ -18,6 +18,38 @@ export function setAuthToken(token: string | null): void {
   authToken = token;
 }
 
+interface AuthHandlers {
+  /** Tenta renovar a sessão; resolve `true` quando um novo access token já foi aplicado. */
+  refresh: () => Promise<boolean>;
+  /** Chamado quando a sessão não pôde ser renovada. */
+  onUnauthorized: () => void;
+}
+
+let authHandlers: AuthHandlers | null = null;
+let refreshInFlight: Promise<boolean> | null = null;
+
+export function setAuthHandlers(handlers: AuthHandlers | null): void {
+  authHandlers = handlers;
+  refreshInFlight = null;
+}
+
+const AUTH_PATH_PREFIX = '/api/v1/auth/';
+
+/** Uma única renovação em andamento, compartilhada por todas as requisições que receberam 401. */
+function refreshOnce(): Promise<boolean> {
+  if (!authHandlers) {
+    return Promise.resolve(false);
+  }
+
+  refreshInFlight ??= authHandlers
+    .refresh()
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
 export function buildQueryString(params: Record<string, QueryValue>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -74,17 +106,15 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-async function request<T>(
+async function send(
   method: string,
   path: string,
-  body?: unknown,
+  body: unknown,
   signal?: AbortSignal
-): Promise<T> {
+): Promise<Response> {
   const hasBody = body !== undefined;
-  let response: Response;
-
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    return await fetch(`${baseUrl}${path}`, {
       method,
       headers: buildHeaders(hasBody),
       body: hasBody ? JSON.stringify(body) : undefined,
@@ -100,6 +130,26 @@ async function request<T>(
       title: 'Falha de conexão',
       detail: 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
     });
+  }
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal
+): Promise<T> {
+  let response = await send(method, path, body, signal);
+
+  // Rotas /auth/* tratam o 401 por conta própria (credenciais inválidas, refresh recusado).
+  if (response.status === 401 && authHandlers && !path.startsWith(AUTH_PATH_PREFIX)) {
+    if (await refreshOnce()) {
+      response = await send(method, path, body, signal);
+    }
+
+    if (response.status === 401) {
+      authHandlers.onUnauthorized();
+    }
   }
 
   return parseResponse<T>(response);

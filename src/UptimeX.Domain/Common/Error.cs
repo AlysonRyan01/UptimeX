@@ -42,4 +42,7 @@ public sealed record Error
 
     public static Error Conflict(string code, string message = "Já existe um recurso com estes dados.") =>
         new(code, message, ErrorType.Conflict);
+
+    public static Error Unauthorized(string code, string message) =>
+        new(code, message, ErrorType.Unauthorized);
 }

@@ -23,6 +23,7 @@ public static class ResultHttpExtensions
             ErrorType.Validation => StatusCodes.Status400BadRequest,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
             _ => StatusCodes.Status400BadRequest
         };
 
@@ -32,6 +33,7 @@ public static class ResultHttpExtensions
             ErrorType.NotFound => "Recurso não encontrado",
             ErrorType.Conflict when error.Code == "group_name_conflict" => "Nome de grupo já utilizado",
             ErrorType.Conflict => "Conflito",
+            ErrorType.Unauthorized => "Não autenticado",
             _ => "Dados inválidos"
         };
 
@@ -49,7 +51,7 @@ public static class ResultHttpExtensions
             problem.Extensions["errors"] = error.Errors;
         }
 
-        if (error.Type == ErrorType.Conflict)
+        if (error.Type is ErrorType.Conflict or ErrorType.Unauthorized)
         {
             problem.Extensions["code"] = error.Code;
         }

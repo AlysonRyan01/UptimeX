@@ -25,7 +25,20 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=uptimex;Username=uptimex;Password=uptimex
-      DevAuth__Enabled: "true"
+      DevAuth__Enabled: "${DEVAUTH_ENABLED:-false}"
+      Jwt__Issuer: uptimex
+      Jwt__Audience: uptimex-api
+      # Defina JWT_KEY (>= 32 caracteres) no ambiente ou em um arquivo .env não versionado.
+      Jwt__Key: "${JWT_KEY:-dev-only-signing-key-change-me-0123456789abcdef}"
+      # Atrás do nginx do frontend: o rate limit por IP precisa do IP real do cliente (X-Forwarded-For).
+      # Não exponha a porta 5080 diretamente fora de desenvolvimento, pois o cabeçalho passa a ser confiável.
+      ForwardedHeaders__Enabled: "true"
+      Database__MigrateOnStartup: "true"
+      Frontend__BaseUrl: http://localhost:5173
+      Evolution__Enabled: "${EVOLUTION_ENABLED:-false}"
+      Evolution__BaseUrl: http://evolution-api:8080
+      Evolution__ApiKey: "${EVOLUTION_API_KEY:-}"
+      Evolution__Instance: "${EVOLUTION_INSTANCE:-uptimex}"
     ports:
       - "5080:8080"
     depends_on:
@@ -44,5 +57,29 @@ services:
       - api
     profiles: ["full"]
 
+  # Evolution API (WhatsApp). Use: docker compose --profile whatsapp up -d
+  # ATENÇÃO: variáveis de ambiente baseadas na documentação da série v2 da Evolution API e ainda
+  # NÃO validadas contra uma instância real; confirme na documentação oficial da versão fixada.
+  evolution-api:
+    image: atendai/evolution-api:v2.2.3
+    container_name: uptimex-evolution-api
+    environment:
+      SERVER_URL: http://evolution-api:8080
+      # Obrigatória ao usar o perfil whatsapp (defina EVOLUTION_API_KEY); vazia nos demais casos.
+      AUTHENTICATION_API_KEY: "${EVOLUTION_API_KEY:-}"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://uptimex:uptimex@postgres:5432/uptimex?schema=evolution
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+    ports:
+      - "8081:8080"
+    volumes:
+      - uptimex-evolution-instances:/evolution/instances
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["whatsapp"]
+
 volumes:
   uptimex-postgres-data:
+  uptimex-evolution-instances:

@@ -1,8 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Serilog;
+using UptimeX.Api.Extensions;
 using UptimeX.Api.Middleware;
 using UptimeX.Api.Security;
 using UptimeX.Application;
@@ -10,8 +13,9 @@ using UptimeX.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((_, _, configuration) => configuration
+builder.Host.UseSerilog((_, services, configuration) => configuration
     .MinimumLevel.Information()
+    .ReadFrom.Services(services)
     .Enrich.FromLogContext()
     .WriteTo.Console());
 
@@ -77,17 +81,45 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("bearerAuth", document)] = []
     });
     options.OperationFilter<UptimeX.Api.Swagger.LocationHeaderOperationFilter>();
+    options.OperationFilter<UptimeX.Api.Swagger.AuthOperationFilter>();
 });
 
 builder.Services.AddApplication();
+builder.Services.Configure<UptimeX.Application.Auth.AuthOptions>(options =>
+{
+    builder.Configuration.GetSection(UptimeX.Application.Auth.AuthOptions.SectionName).Bind(options);
+    options.FrontendBaseUrl = builder.Configuration["Frontend:BaseUrl"] ?? options.FrontendBaseUrl;
+});
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' não configurada.");
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddAuthInfrastructure(builder.Configuration, builder.Environment);
+builder.Services.AddUptimeXRateLimiting(builder.Configuration);
+if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddUptimeXAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// Opcional (desligado por padrão): aplica as migrations ao iniciar, usado pelo docker-compose.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<UptimeX.Infrastructure.Persistence.AppDbContext>().Database.Migrate();
+}
+
+if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
@@ -97,6 +129,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import type { AuthResult, AuthUser } from '../features/auth/api/authApi';
 import type { EndpointDto } from '../features/endpoints/api/endpointsApi';
 import type { GroupDto } from '../features/groups/api/groupsApi';
 
@@ -25,7 +26,37 @@ export const sampleGroup: GroupDto = {
   updatedAt: '2026-12-22T09:00:00Z'
 };
 
+export const sampleUser: AuthUser = {
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'Maria Silva',
+  email: 'maria@exemplo.com',
+  whatsAppNumber: '5511912345678',
+  organization: { id: '44444444-4444-4444-8444-444444444444', name: 'Acme' }
+};
+
+export const sampleAuthResult: AuthResult = {
+  accessToken: 'access-token-de-teste',
+  expiresInSeconds: 900,
+  user: sampleUser
+};
+
+export const authHandlers = [
+  http.post('*/api/v1/auth/login', () => HttpResponse.json(sampleAuthResult)),
+  http.post('*/api/v1/auth/register', () => HttpResponse.json(sampleAuthResult, { status: 201 })),
+  http.post('*/api/v1/auth/refresh', () =>
+    HttpResponse.json(
+      { status: 401, title: 'Não autenticado', code: 'invalid_refresh_token' },
+      { status: 401, headers: { 'content-type': 'application/problem+json' } }
+    )
+  ),
+  http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
+  http.get('*/api/v1/auth/me', () => HttpResponse.json(sampleUser)),
+  http.post('*/api/v1/auth/password/forgot', () => new HttpResponse(null, { status: 202 })),
+  http.post('*/api/v1/auth/password/reset', () => new HttpResponse(null, { status: 204 }))
+];
+
 export const handlers = [
+  ...authHandlers,
   http.get('*/api/v1/groups', () =>
     HttpResponse.json({
       items: [sampleGroup],
