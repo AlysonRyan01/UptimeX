@@ -8,6 +8,7 @@ public static class RateLimitingExtensions
 {
     public const string CredentialsPolicy = "auth-credentials";
     public const string RecoveryPolicy = "auth-recovery";
+    public const string ManualCheckPolicy = "manual-check";
 
     public static IServiceCollection AddUptimeXRateLimiting(
         this IServiceCollection services,
@@ -20,6 +21,8 @@ public static class RateLimitingExtensions
         var recoveryWindow = TimeSpan.FromSeconds(
             configuration.GetValue("RateLimiting:RecoveryWindowSeconds", 900));
 
+        var manualLimit = configuration.GetValue("Monitoring:ManualChecksPerMinute", 10);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -27,6 +30,16 @@ public static class RateLimitingExtensions
                 Partition(context, credentialsLimit, credentialsWindow, CredentialsPolicy));
             options.AddPolicy(RecoveryPolicy, context =>
                 Partition(context, recoveryLimit, recoveryWindow, RecoveryPolicy));
+            options.AddPolicy(ManualCheckPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    $"{ManualCheckPolicy}:{UserKey(context)}",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = manualLimit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -58,6 +71,12 @@ public static class RateLimitingExtensions
 
         return services;
     }
+
+    private static string UserKey(HttpContext context) =>
+        context.User.FindFirst("sub")?.Value
+        ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+        ?? context.Connection.RemoteIpAddress?.ToString()
+        ?? "unknown";
 
     private static RateLimitPartition<string> Partition(
         HttpContext context,

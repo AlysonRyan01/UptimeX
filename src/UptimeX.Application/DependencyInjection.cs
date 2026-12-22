@@ -16,6 +16,11 @@ using UptimeX.Application.Endpoints.Commands.SetEndpointStatus;
 using UptimeX.Application.Endpoints.Commands.UpdateEndpoint;
 using UptimeX.Application.Endpoints.Queries.GetEndpointById;
 using UptimeX.Application.Endpoints.Queries.ListEndpoints;
+using UptimeX.Application.Monitoring;
+using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
+using UptimeX.Application.Monitoring.Commands.RunCheck;
+using UptimeX.Application.Monitoring.Commands.RunManualCheck;
+using UptimeX.Application.Monitoring.Queries.ListChecks;
 
 namespace UptimeX.Application;
 
@@ -52,6 +57,13 @@ public static class DependencyInjection
         services.AddScoped<ForgotPasswordHandler>();
         services.AddScoped<ResetPasswordValidator>();
         services.AddScoped<ResetPasswordHandler>();
+
+        services.AddScoped<RunCheckHandler>();
+        services.AddScoped<RunManualCheckHandler>();
+        services.AddScoped<CheckDispatcher>();
+        services.AddScoped<RetentionPurger>();
+        services.AddScoped<ListChecksQueryValidator>();
+        services.AddScoped<ListChecksHandler>();
 
         return services;
     }

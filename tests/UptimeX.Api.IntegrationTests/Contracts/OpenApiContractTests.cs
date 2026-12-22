@@ -77,10 +77,13 @@ public sealed class OpenApiContractTests(DatabaseFixture fixture)
             }
         }
 
-        // A feature 002 acrescenta as rotas /api/v1/auth/*, validadas em AuthOpenApiContractTests.
+        // A feature 002 acrescenta as rotas /api/v1/auth/*, validadas em AuthOpenApiContractTests;
+        // a feature 003 acrescenta /api/v1/endpoints/{id}/checks, validada em MonitoringOpenApiContractTests.
         Assert.Equal(
             Expected.Count,
-            paths.EnumerateObject().Count(path => !path.Name.StartsWith("/api/v1/auth/", StringComparison.Ordinal)));
+            paths.EnumerateObject().Count(path =>
+                !path.Name.StartsWith("/api/v1/auth/", StringComparison.Ordinal)
+                && !path.Name.EndsWith("/checks", StringComparison.Ordinal)));
 
         var endpointsGet = paths.GetProperty("/api/v1/endpoints").GetProperty("get");
         var queryParameters = endpointsGet.GetProperty("parameters")

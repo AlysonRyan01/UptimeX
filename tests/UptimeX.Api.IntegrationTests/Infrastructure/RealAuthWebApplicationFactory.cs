@@ -73,6 +73,7 @@ public sealed class RealAuthWebApplicationFactory(
             ["ConnectionStrings:Default"] = connectionString,
             ["DevAuth:Enabled"] = "false",
             ["Evolution:Enabled"] = "false",
+            ["Monitoring:Enabled"] = "false",
             ["Jwt:Issuer"] = "uptimex-tests",
             ["Jwt:Audience"] = "uptimex-tests",
             ["Jwt:Key"] = JwtKey,

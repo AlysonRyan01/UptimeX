@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using UptimeX.Domain.Entities;
+using UptimeX.Domain.Enums;
 using UptimeX.Domain.Repositories;
 using UptimeX.Shared;
 
@@ -27,6 +28,7 @@ public sealed class EndpointRepository(AppDbContext dbContext) : IEndpointReposi
         bool? isActive,
         int page,
         int pageSize,
+        EndpointHealthState? state = null,
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Endpoints
@@ -54,6 +56,11 @@ public sealed class EndpointRepository(AppDbContext dbContext) : IEndpointReposi
         if (isActive.HasValue)
         {
             query = query.Where(endpoint => endpoint.IsActive == isActive.Value);
+        }
+
+        if (state.HasValue)
+        {
+            query = ApplyState(query, state.Value);
         }
 
         var totalItems = await query.CountAsync(cancellationToken);
@@ -102,6 +109,20 @@ public sealed class EndpointRepository(AppDbContext dbContext) : IEndpointReposi
             .GroupBy(endpoint => endpoint.GroupId!.Value)
             .Select(group => new { GroupId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.GroupId, item => item.Count, cancellationToken);
+    }
+
+    private IQueryable<Endpoint> ApplyState(IQueryable<Endpoint> query, EndpointHealthState state)
+    {
+        var health = dbContext.EndpointHealth;
+        return state switch
+        {
+            EndpointHealthState.Paused => query.Where(endpoint => !endpoint.IsActive),
+            EndpointHealthState.Waiting => query.Where(endpoint => endpoint.IsActive
+                && !health.Any(item => item.EndpointId == endpoint.Id
+                    && item.State != EndpointHealthState.Waiting)),
+            _ => query.Where(endpoint => endpoint.IsActive
+                && health.Any(item => item.EndpointId == endpoint.Id && item.State == state))
+        };
     }
 
     private static string EscapeLike(string value) =>

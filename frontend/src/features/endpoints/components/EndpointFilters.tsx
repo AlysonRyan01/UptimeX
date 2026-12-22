@@ -7,20 +7,24 @@ interface EndpointFiltersProps {
   search: string;
   status: string;
   group: string;
+  state: string;
   groups: GroupDto[];
   onSearchChange: (value: string) => void;
   onStatusChange: (value: string) => void;
   onGroupChange: (value: string) => void;
+  onStateChange: (value: string) => void;
 }
 
 export function EndpointFilters({
   search,
   status,
   group,
+  state,
   groups,
   onSearchChange,
   onStatusChange,
-  onGroupChange
+  onGroupChange,
+  onStateChange
 }: EndpointFiltersProps) {
   return (
     <div className={styles.filters}>
@@ -39,6 +43,17 @@ export function EndpointFilters({
         <option value="">Todos</option>
         <option value="true">Ativos</option>
         <option value="false">Inativos</option>
+      </Select>
+      <Select
+        label="Estado"
+        value={state}
+        onChange={(event) => onStateChange(event.target.value)}
+      >
+        <option value="">Todos os estados</option>
+        <option value="Online">Online</option>
+        <option value="Offline">Offline</option>
+        <option value="Waiting">Aguardando</option>
+        <option value="Paused">Pausado</option>
       </Select>
       <Select
         label="Grupo"

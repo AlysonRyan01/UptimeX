@@ -35,6 +35,13 @@ services:
       ForwardedHeaders__Enabled: "true"
       Database__MigrateOnStartup: "true"
       Frontend__BaseUrl: http://localhost:5173
+      # Monitoramento periódico (feature 003). Destinos internos ficam bloqueados por padrão (proteção SSRF);
+      # MONITORING_ALLOW_PRIVATE=true só deve ser usado em desenvolvimento, para monitorar serviços locais.
+      Monitoring__FailureThreshold: "${MONITORING_FAILURE_THRESHOLD:-3}"
+      Monitoring__RetentionDays: "${MONITORING_RETENTION_DAYS:-30}"
+      Monitoring__MaxConcurrency: "${MONITORING_MAX_CONCURRENCY:-20}"
+      Monitoring__ManualChecksPerMinute: "${MONITORING_MANUAL_CHECKS_PER_MINUTE:-10}"
+      Monitoring__AllowPrivateDestinations: "${MONITORING_ALLOW_PRIVATE:-false}"
       Evolution__Enabled: "${EVOLUTION_ENABLED:-false}"
       Evolution__BaseUrl: http://evolution-api:8080
       Evolution__ApiKey: "${EVOLUTION_API_KEY:-}"

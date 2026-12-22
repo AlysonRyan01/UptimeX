@@ -4,6 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using UptimeX.Application.Abstractions;
 using UptimeX.Domain.Repositories;
+using Quartz;
+using UptimeX.Application.Monitoring;
+using UptimeX.Infrastructure.Monitoring;
+using UptimeX.Infrastructure.Monitoring.Jobs;
 using UptimeX.Infrastructure.Notifications;
 using UptimeX.Infrastructure.Persistence;
 using UptimeX.Infrastructure.Persistence.Repositories;
@@ -28,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
+        services.AddScoped<IEndpointHealthRepository, EndpointHealthRepository>();
+        services.AddScoped<ICheckResultRepository, CheckResultRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
 
@@ -77,6 +83,64 @@ public static class DependencyInjection
 
             services.AddSingleton<IPasswordResetNotifier, DevelopmentPasswordResetNotifier>();
         }
+
+        return services;
+    }
+
+    public static IServiceCollection AddMonitoring(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var options = new MonitoringOptions();
+        configuration.GetSection(MonitoringOptions.SectionName).Bind(options);
+        options.Validate();
+
+        if (options.AllowPrivateDestinations
+            && !environment.IsDevelopment()
+            && !environment.IsEnvironment("Testing"))
+        {
+            throw new InvalidOperationException(
+                "Monitoring:AllowPrivateDestinations só pode ser true em Development ou Testing.");
+        }
+
+        services.AddSingleton(options);
+        services.AddSingleton<IEndpointProbe, HttpEndpointProbe>();
+        services.AddSingleton(new CheckWorkQueue(options.MaxConcurrency * 2));
+        services.AddSingleton<ICheckQueue>(provider => provider.GetRequiredService<CheckWorkQueue>());
+
+        if (!options.Enabled)
+        {
+            return services;
+        }
+
+        services.AddHostedService<CheckWorkerService>();
+        services.AddQuartz(quartz =>
+        {
+            quartz.UseInMemoryStore();
+
+            var dispatchKey = new JobKey("dispatch-checks");
+            quartz.AddJob<DispatchChecksJob>(job => job.WithIdentity(dispatchKey));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(dispatchKey)
+                .WithIdentity("dispatch-checks-trigger")
+                .StartNow()
+                .WithSimpleSchedule(schedule => schedule
+                    .WithInterval(TimeSpan.FromSeconds(options.DispatchIntervalSeconds))
+                    .RepeatForever()));
+
+            var purgeKey = new JobKey("purge-checks");
+            quartz.AddJob<PurgeChecksJob>(job => job.WithIdentity(purgeKey));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(purgeKey)
+                .WithIdentity("purge-checks-daily")
+                .WithCronSchedule("0 0 3 * * ?"));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(purgeKey)
+                .WithIdentity("purge-checks-boot")
+                .StartAt(DateTimeOffset.UtcNow.AddSeconds(30)));
+        });
+        services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
 
         return services;
     }

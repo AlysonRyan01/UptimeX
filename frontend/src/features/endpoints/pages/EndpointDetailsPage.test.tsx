@@ -23,7 +23,7 @@ describe('EndpointDetailsPage', () => {
     expect(screen.getByText('30 segundos')).toBeInTheDocument();
     expect(screen.getByText('200')).toBeInTheDocument();
     expect(screen.getByText('Produção')).toBeInTheDocument();
-    expect(screen.getAllByText('Ativo').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Online').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Criado em')).toBeInTheDocument();
     expect(screen.getByText('Atualizado em')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Editar' })).toBeInTheDocument();
@@ -83,5 +83,38 @@ describe('EndpointDetailsPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Health Check da API' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('EndpointDetailsPage - monitoramento', () => {
+  it('mostra o estado atual, o botão Verificar agora e o histórico', async () => {
+    server.use(
+      http.get(`*/api/v1/endpoints/${sampleEndpoint.id}`, () => HttpResponse.json(sampleEndpoint))
+    );
+
+    renderApp([`/endpoints/${sampleEndpoint.id}`]);
+
+    expect(await screen.findByText('Estado atual')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verificar agora' })).toBeEnabled();
+    expect(await screen.findByText('Histórico de verificações')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma verificação ainda')).toBeInTheDocument();
+  });
+
+  it('desabilita Verificar agora e mostra Pausado quando o endpoint está desativado', async () => {
+    server.use(
+      http.get(`*/api/v1/endpoints/${sampleEndpoint.id}`, () =>
+        HttpResponse.json({
+          ...sampleEndpoint,
+          isActive: false,
+          health: { ...sampleEndpoint.health, state: 'Paused' }
+        })
+      )
+    );
+
+    renderApp([`/endpoints/${sampleEndpoint.id}`]);
+
+    expect(await screen.findByText('Estado atual')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verificar agora' })).toBeDisabled();
+    expect(screen.getAllByText('Pausado').length).toBeGreaterThanOrEqual(1);
   });
 });

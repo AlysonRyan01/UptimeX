@@ -156,6 +156,9 @@ public sealed class Endpoint
         return Result.Success();
     }
 
+    /// <summary>Sucesso somente quando o código recebido está entre os esperados.</summary>
+    public bool Evaluate(int statusCode) => ExpectedStatusCodes.Contains(statusCode);
+
     public Result SetActive(bool isActive, DateTimeOffset now)
     {
         if (IsDeleted)

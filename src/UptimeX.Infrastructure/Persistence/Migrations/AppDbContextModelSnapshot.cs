@@ -22,6 +22,73 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("UptimeX.Domain.Entities.CheckResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<Guid>("EndpointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endpoint_id");
+
+                    b.Property<string>("FailureCategory")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("failure_category");
+
+                    b.Property<string>("FailureMessage")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("failure_message");
+
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_success");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin");
+
+                    b.Property<int?>("ResponseTimeMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("response_time_ms");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_code");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_CheckResults");
+
+                    b.HasIndex("StartedAtUtc")
+                        .HasDatabaseName("IX_check_results_started");
+
+                    b.HasIndex("EndpointId", "StartedAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_check_results_endpoint_started");
+
+                    b.HasIndex("EndpointId", "IsSuccess", "StartedAtUtc")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("IX_check_results_endpoint_success_started");
+
+                    b.ToTable("check_results", (string)null);
+                });
+
             modelBuilder.Entity("UptimeX.Domain.Entities.Endpoint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -171,6 +238,72 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_EndpointGroups_Name_Length", "char_length(trim(name)) BETWEEN 1 AND 80");
                         });
+                });
+
+            modelBuilder.Entity("UptimeX.Domain.Entities.EndpointHealth", b =>
+                {
+                    b.Property<Guid>("EndpointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endpoint_id");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("consecutive_failures");
+
+                    b.Property<DateTimeOffset?>("LastCheckStartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("last_check_started_at_utc");
+
+                    b.Property<bool?>("LastCheckSucceeded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("last_check_succeeded");
+
+                    b.Property<string>("LastFailureMessage")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_failure_message");
+
+                    b.Property<int?>("LastResponseTimeMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_response_time_ms");
+
+                    b.Property<DateTimeOffset?>("LastScheduledStartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("last_scheduled_started_at_utc");
+
+                    b.Property<DateTimeOffset?>("LastStateChangedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("last_state_changed_at_utc");
+
+                    b.Property<int?>("LastStatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_status_code");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_token");
+
+                    b.Property<DateTimeOffset?>("LeaseUntilUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("lease_until_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("EndpointId")
+                        .HasName("PK_EndpointHealth");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_endpoint_health_tenant");
+
+                    b.ToTable("endpoint_health", (string)null);
                 });
 
             modelBuilder.Entity("UptimeX.Domain.Entities.Organization", b =>

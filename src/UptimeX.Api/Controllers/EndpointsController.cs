@@ -9,6 +9,10 @@ using UptimeX.Application.Endpoints.Commands.UpdateEndpoint;
 using UptimeX.Application.Endpoints.Dtos;
 using UptimeX.Application.Endpoints.Queries.GetEndpointById;
 using UptimeX.Application.Endpoints.Queries.ListEndpoints;
+using UptimeX.Application.Monitoring.Commands.RunManualCheck;
+using UptimeX.Application.Monitoring.Dtos;
+using UptimeX.Application.Monitoring.Queries.ListChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using UptimeX.Shared;
 
 namespace UptimeX.Api.Controllers;
@@ -22,7 +26,9 @@ public sealed class EndpointsController(
     GetEndpointByIdHandler getEndpointByIdHandler,
     UpdateEndpointHandler updateEndpointHandler,
     SetEndpointStatusHandler setEndpointStatusHandler,
-    DeleteEndpointHandler deleteEndpointHandler) : ControllerBase
+    DeleteEndpointHandler deleteEndpointHandler,
+    ListChecksHandler listChecksHandler,
+    RunManualCheckHandler runManualCheckHandler) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<EndpointDto>), StatusCodes.Status200OK)]
@@ -35,10 +41,11 @@ public sealed class EndpointsController(
         [FromQuery] Guid? groupId,
         [FromQuery] bool? ungrouped,
         [FromQuery] bool? isActive,
+        [FromQuery] string? state,
         CancellationToken cancellationToken)
     {
         var result = await listEndpointsHandler.HandleAsync(
-            new ListEndpointsQuery(page, pageSize, search, groupId, ungrouped, isActive),
+            new ListEndpointsQuery(page, pageSize, search, groupId, ungrouped, isActive, state),
             cancellationToken);
 
         return result.ToActionResult(this);
@@ -138,5 +145,43 @@ public sealed class EndpointsController(
             cancellationToken);
 
         return result.ToNoContent(this);
+    }
+
+    [HttpGet("{id:guid}/checks")]
+    [ProducesResponseType(typeof(CheckHistoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListChecks(
+        Guid id,
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        [FromQuery] string? result,
+        [FromQuery] int? statusCode,
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        CancellationToken cancellationToken)
+    {
+        var history = await listChecksHandler.HandleAsync(
+            new ListChecksQuery(id, from, to, result, statusCode, page, pageSize),
+            cancellationToken);
+
+        return history.ToActionResult(this);
+    }
+
+    [HttpPost("{id:guid}/checks")]
+    [EnableRateLimiting(RateLimitingExtensions.ManualCheckPolicy)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> RunCheck(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await runManualCheckHandler.HandleAsync(
+            new RunManualCheckCommand(id),
+            cancellationToken);
+
+        return result.IsSuccess ? Accepted() : this.ToProblemResult(result.Error);
     }
 }

@@ -1,0 +1,257 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+using UptimeX.Api.IntegrationTests.Infrastructure;
+using UptimeX.Application.Abstractions;
+using UptimeX.Application.Monitoring;
+using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
+using UptimeX.Application.Monitoring.Commands.RunCheck;
+using UptimeX.Infrastructure.Monitoring;
+using UptimeX.Infrastructure.Persistence;
+
+namespace UptimeX.Api.IntegrationTests.Monitoring;
+
+/// <summary>Servidor Kestrel local usado como destino das verificações.</summary>
+public sealed class TargetServer : IAsyncDisposable
+{
+    private readonly WebApplication _app;
+    private int _hits;
+
+    private TargetServer(WebApplication app)
+    {
+        _app = app;
+        BaseUrl = app.Urls.First().TrimEnd('/');
+        Port = new Uri(BaseUrl).Port;
+    }
+
+    public string BaseUrl { get; }
+
+    public int Port { get; }
+
+    public int Hits => Volatile.Read(ref _hits);
+
+    public static async Task<TargetServer> StartAsync()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        var app = builder.Build();
+        TargetServer? server = null;
+
+        app.Use(async (context, next) =>
+        {
+            if (server is not null)
+            {
+                Interlocked.Increment(ref server._hits);
+            }
+
+            await next();
+        });
+        app.MapMethods("/status/{code:int}", ["GET", "POST", "HEAD"], (int code) => Results.StatusCode(code));
+        app.MapGet("/slow/{ms:int}", async (int ms) =>
+        {
+            await Task.Delay(ms);
+            return Results.Ok();
+        });
+        app.MapGet("/redirect", () => Results.Redirect("/status/200"));
+        app.MapGet("/big", () => Results.Text(new string('x', 5_000_000)));
+
+        await app.StartAsync();
+        server = new TargetServer(app);
+        return server;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.StopAsync();
+        await _app.DisposeAsync();
+    }
+}
+
+public sealed class MonitoringWebApplicationFactory(
+    string connectionString,
+    IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
+{
+    public MutableTimeProvider Time { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        var values = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = connectionString,
+            ["DevAuth:Enabled"] = "false",
+            ["Monitoring:Enabled"] = "false",
+            ["Jwt:Issuer"] = "uptimex-tests",
+            ["Jwt:Audience"] = "uptimex-tests",
+            ["Jwt:Key"] = "test-signing-key-with-at-least-32-characters-long"
+        };
+
+        if (settings is not null)
+        {
+            foreach (var pair in settings)
+            {
+                values[pair.Key] = pair.Value;
+            }
+        }
+
+        foreach (var pair in values)
+        {
+            builder.UseSetting(pair.Key, pair.Value);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Time);
+            services
+                .AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName;
+                    options.DefaultChallengeScheme = TestAuthHandler.SchemeName;
+                    options.DefaultScheme = TestAuthHandler.SchemeName;
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
+        });
+    }
+}
+
+/// <summary>Banco isolado + fábrica com relógio controlável + servidor de destino, para testes de monitoramento.</summary>
+public sealed class MonitoringTestHost : IAsyncDisposable
+{
+    private MonitoringTestHost()
+    {
+    }
+
+    public MonitoringWebApplicationFactory Factory { get; private set; } = null!;
+
+    public TargetServer Target { get; private set; } = null!;
+
+    public string ConnectionString { get; private set; } = string.Empty;
+
+    public MutableTimeProvider Time => Factory.Time;
+
+    public static async Task<MonitoringTestHost> CreateAsync(
+        DatabaseFixture fixture,
+        IReadOnlyDictionary<string, string?>? settings = null)
+    {
+        var host = new MonitoringTestHost
+        {
+            ConnectionString = await fixture.CreateIsolatedDatabaseAsync(),
+            Target = await TargetServer.StartAsync()
+        };
+
+        var merged = new Dictionary<string, string?> { ["Monitoring:AllowPrivateDestinations"] = "true" };
+        if (settings is not null)
+        {
+            foreach (var pair in settings)
+            {
+                merged[pair.Key] = pair.Value;
+            }
+        }
+
+        host.Factory = new MonitoringWebApplicationFactory(host.ConnectionString, merged);
+        using var scope = host.Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+        return host;
+    }
+
+    public HttpClient ClientFor(Guid tenantId, Guid? userId = null)
+    {
+        var client = Factory.CreateClient();
+        DatabaseFixture.AddTenantHeaders(client, tenantId, userId ?? Guid.NewGuid());
+        return client;
+    }
+
+    public async Task<Guid> CreateEndpointAsync(
+        HttpClient client,
+        string url,
+        int intervalSeconds = 30,
+        int timeoutSeconds = 5,
+        int[]? expected = null,
+        bool active = true,
+        string method = "GET")
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/endpoints",
+            new
+            {
+                name = $"ep-{Guid.NewGuid():N}"[..12],
+                url,
+                method,
+                intervalSeconds,
+                timeoutSeconds,
+                expectedStatusCodes = expected ?? [200],
+                isActive = active
+            });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var doc = await response.ReadJsonDocumentAsync();
+        return doc.RootElement.GetProperty("id").GetGuid();
+    }
+
+    /// <summary>Executa uma passada do despachante e processa tudo o que foi enfileirado.</summary>
+    public async Task<int> RunCycleAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<CheckDispatcher>();
+        var enqueued = await dispatcher.DispatchAsync();
+        await DrainAsync();
+        return enqueued;
+    }
+
+    public async Task DrainAsync()
+    {
+        var queue = Factory.Services.GetRequiredService<CheckWorkQueue>();
+        while (queue.Reader.TryRead(out var work))
+        {
+            using var scope = Factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<RunCheckHandler>().HandleAsync(work);
+            queue.Complete();
+        }
+    }
+
+    public async Task<JsonDocument> GetEndpointAsync(HttpClient client, Guid id)
+    {
+        var response = await client.GetAsync($"/api/v1/endpoints/{id}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadJsonDocumentAsync();
+    }
+
+    public async Task<JsonDocument> GetChecksAsync(HttpClient client, Guid id, string query = "")
+    {
+        var response = await client.GetAsync($"/api/v1/endpoints/{id}/checks{query}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadJsonDocumentAsync();
+    }
+
+    public async Task<int> CountChecksAsync(Guid endpointId)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM check_results WHERE endpoint_id = @id",
+            connection);
+        command.Parameters.AddWithValue("id", endpointId);
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Factory?.Dispose();
+        if (Target is not null)
+        {
+            await Target.DisposeAsync();
+        }
+    }
+}

@@ -13,12 +13,13 @@ public sealed class ListAndGetEndpointsTests
     private readonly Guid _tenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private readonly Guid _otherTenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private readonly InMemoryEndpointRepository _endpoints = new();
+    private readonly InMemoryEndpointHealthRepository _health = new();
 
     private ListEndpointsHandler CreateListHandler() =>
-        new(new ListEndpointsQueryValidator(), _endpoints, new FakeCurrentUser(_tenantId));
+        new(new ListEndpointsQueryValidator(), _endpoints, _health, new FakeCurrentUser(_tenantId));
 
     private GetEndpointByIdHandler CreateGetHandler() =>
-        new(_endpoints, new FakeCurrentUser(_tenantId));
+        new(_endpoints, _health, new FakeCurrentUser(_tenantId));
 
     [Fact]
     public async Task List_DefaultQuery_ReturnsTenantScopedPageOrderedByName()

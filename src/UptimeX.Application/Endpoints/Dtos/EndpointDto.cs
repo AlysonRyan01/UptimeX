@@ -1,3 +1,4 @@
+using UptimeX.Application.Monitoring.Dtos;
 using UptimeX.Domain.Entities;
 using UptimeX.Domain.Enums;
 
@@ -14,16 +15,21 @@ public sealed record EndpointDto(
     bool IsActive,
     EndpointGroupSummaryDto? Group,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    EndpointHealthDto Health)
 {
-    public static EndpointDto FromEntity(Endpoint endpoint) =>
+    public static EndpointDto FromEntity(Endpoint endpoint, EndpointHealth? health = null) =>
         FromEntity(
             endpoint,
             endpoint.Group is null
                 ? null
-                : new EndpointGroupSummaryDto(endpoint.Group.Id, endpoint.Group.Name));
+                : new EndpointGroupSummaryDto(endpoint.Group.Id, endpoint.Group.Name),
+            health);
 
-    public static EndpointDto FromEntity(Endpoint endpoint, EndpointGroupSummaryDto? group) =>
+    public static EndpointDto FromEntity(
+        Endpoint endpoint,
+        EndpointGroupSummaryDto? group,
+        EndpointHealth? health = null) =>
         new(
             endpoint.Id,
             endpoint.Name,
@@ -35,5 +41,6 @@ public sealed record EndpointDto(
             endpoint.IsActive,
             group,
             endpoint.CreatedAtUtc,
-            endpoint.UpdatedAtUtc);
+            endpoint.UpdatedAtUtc,
+            EndpointHealthDto.From(endpoint, health));
 }

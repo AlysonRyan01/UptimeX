@@ -41,6 +41,7 @@ public sealed class DeleteEndpointTests
 
         var getResult = await new GetEndpointByIdHandler(
             _endpoints,
+            new InMemoryEndpointHealthRepository(),
             new FakeCurrentUser(_tenantId)).HandleAsync(new GetEndpointByIdQuery(endpoint.Id));
         Assert.True(getResult.IsFailure);
         Assert.Equal(ErrorType.NotFound, getResult.Error.Type);

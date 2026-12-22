@@ -94,6 +94,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' não configurada.");
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddAuthInfrastructure(builder.Configuration, builder.Environment);
+builder.Services.AddMonitoring(builder.Configuration, builder.Environment);
 builder.Services.AddUptimeXRateLimiting(builder.Configuration);
 if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
 {
@@ -129,8 +130,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

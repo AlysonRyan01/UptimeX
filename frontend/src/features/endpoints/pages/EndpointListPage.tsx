@@ -6,8 +6,10 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { getErrorMessage } from '../../../lib/http/errors';
 import pageStyles from '../../../styles/page.module.css';
 import { useGroups } from '../../groups/hooks/useGroups';
-import type { EndpointListParams } from '../api/endpointsApi';
+import { HEALTH_STATES, type EndpointListParams } from '../api/endpointsApi';
 import { EndpointFilters } from '../components/EndpointFilters';
+import { EndpointStatusBadge } from '../components/EndpointStatusBadge';
+import { formatRelativeTime } from '../../../lib/format/dateTime';
 import { useEndpoints } from '../hooks/useEndpoints';
 
 const PAGE_SIZE = 20;
@@ -17,6 +19,7 @@ export function EndpointListPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [group, setGroup] = useState('');
+  const [state, setState] = useState('');
 
   const groupsQuery = useGroups();
   const params: EndpointListParams = {
@@ -25,11 +28,12 @@ export function EndpointListPage() {
     search: search.trim() || undefined,
     groupId: group !== '' && group !== 'ungrouped' ? group : undefined,
     ungrouped: group === 'ungrouped' ? true : undefined,
-    isActive: status === '' ? undefined : status === 'true'
+    isActive: status === '' ? undefined : status === 'true',
+    state: HEALTH_STATES.find((item) => item === state)
   };
 
   const endpointsQuery = useEndpoints(params);
-  const hasFilters = search.trim() !== '' || status !== '' || group !== '';
+  const hasFilters = search.trim() !== '' || status !== '' || group !== '' || state !== '';
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -38,6 +42,11 @@ export function EndpointListPage() {
 
   const handleStatusChange = (value: string) => {
     setStatus(value);
+    setPage(1);
+  };
+
+  const handleStateChange = (value: string) => {
+    setState(value);
     setPage(1);
   };
 
@@ -70,10 +79,12 @@ export function EndpointListPage() {
           search={search}
           status={status}
           group={group}
+          state={state}
           groups={groupsQuery.data?.items ?? []}
           onSearchChange={handleSearchChange}
           onStatusChange={handleStatusChange}
           onGroupChange={handleGroupChange}
+          onStateChange={handleStateChange}
         />
 
         {endpointsQuery.isPending ? (
@@ -105,6 +116,7 @@ export function EndpointListPage() {
                     setSearch('');
                     setStatus('');
                     setGroup('');
+                    setState('');
                     setPage(1);
                   }}
                 >
@@ -127,7 +139,8 @@ export function EndpointListPage() {
                     <th>URL</th>
                     <th>Método</th>
                     <th>Grupo</th>
-                    <th>Status</th>
+                    <th>Estado</th>
+                    <th>Última verificação</th>
                     <th>Intervalo</th>
                   </tr>
                 </thead>
@@ -154,9 +167,14 @@ export function EndpointListPage() {
                         )}
                       </td>
                       <td>
-                        <Badge tone={endpoint.isActive ? 'success' : 'neutral'}>
-                          {endpoint.isActive ? 'Ativo' : 'Inativo'}
-                        </Badge>
+                        <EndpointStatusBadge state={endpoint.health.state} />
+                      </td>
+                      <td className={pageStyles.cellMuted}>
+                        {endpoint.health.lastCheckAt
+                          ? formatRelativeTime(endpoint.health.lastCheckAt)
+                          : endpoint.health.state === 'Paused'
+                            ? '—'
+                            : 'Aguardando'}
                       </td>
                       <td>{endpoint.intervalSeconds}s</td>
                     </tr>

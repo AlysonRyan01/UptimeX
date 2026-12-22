@@ -11,6 +11,7 @@ public sealed class UpdateEndpointHandler(
     UpdateEndpointValidator validator,
     IEndpointRepository endpointRepository,
     IEndpointGroupRepository groupRepository,
+    IEndpointHealthRepository healthRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -70,6 +71,7 @@ public sealed class UpdateEndpointHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(EndpointDto.FromEntity(endpoint, groupSummary));
+        var health = await healthRepository.GetAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
+        return Result.Success(EndpointDto.FromEntity(endpoint, groupSummary, health));
     }
 }

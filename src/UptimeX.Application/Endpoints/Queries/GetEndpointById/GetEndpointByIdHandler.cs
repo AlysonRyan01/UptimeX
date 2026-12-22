@@ -7,6 +7,7 @@ namespace UptimeX.Application.Endpoints.Queries.GetEndpointById;
 
 public sealed class GetEndpointByIdHandler(
     IEndpointRepository endpointRepository,
+    IEndpointHealthRepository healthRepository,
     ICurrentUser currentUser)
 {
     public async Task<Result<EndpointDto>> HandleAsync(
@@ -23,6 +24,7 @@ public sealed class GetEndpointByIdHandler(
             return Result.Failure<EndpointDto>(Error.NotFound());
         }
 
-        return Result.Success(EndpointDto.FromEntity(endpoint));
+        var health = await healthRepository.GetAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
+        return Result.Success(EndpointDto.FromEntity(endpoint, health));
     }
 }

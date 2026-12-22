@@ -8,10 +8,14 @@ public sealed record ListEndpointsQuery(
     string? Search,
     Guid? GroupId,
     bool? Ungrouped,
-    bool? IsActive);
+    bool? IsActive,
+    string? State = null);
 
 public sealed class ListEndpointsQueryValidator : AbstractValidator<ListEndpointsQuery>
 {
+    public static bool TryParseState(string? value, out UptimeX.Domain.Enums.EndpointHealthState state) =>
+        Enum.TryParse(value, ignoreCase: true, out state) && Enum.IsDefined(state);
+
     public ListEndpointsQueryValidator()
     {
         RuleFor(query => query).Custom((query, context) =>
@@ -29,6 +33,11 @@ public sealed class ListEndpointsQueryValidator : AbstractValidator<ListEndpoint
             if (query.Search is { Length: > 200 })
             {
                 context.AddFailure("search", "A busca deve ter no máximo 200 caracteres.");
+            }
+
+            if (query.State is not null && !ListEndpointsQueryValidator.TryParseState(query.State, out _))
+            {
+                context.AddFailure("state", "O estado deve ser Waiting, Online, Offline ou Paused.");
             }
 
             if (query.GroupId.HasValue && query.Ungrouped == true)

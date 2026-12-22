@@ -18,7 +18,8 @@ describe('EndpointListPage', () => {
     expect(screen.getByText('https://api.exemplo.com/health')).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getByText('Produção')).toBeInTheDocument();
-    expect(within(table).getByText('Ativo')).toBeInTheDocument();
+    expect(within(table).getByText('Online')).toBeInTheDocument();
+    expect(within(table).getByText(/há /)).toBeInTheDocument();
     expect(screen.getByText(/Mostrando 1 de 1 endpoint/)).toBeInTheDocument();
   });
 
@@ -139,5 +140,47 @@ describe('EndpointListPage', () => {
 
     expect(await screen.findByText('Nenhum endpoint encontrado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeInTheDocument();
+  });
+});
+
+describe('EndpointListPage - estado do monitoramento', () => {
+  it('mostra Offline e Aguardando para endpoints sem sucesso', async () => {
+    server.use(
+      http.get('*/api/v1/endpoints', () =>
+        HttpResponse.json(
+          pageOf([
+            { ...sampleEndpoint, id: 'a', name: 'Fora do ar', health: { ...sampleEndpoint.health, state: 'Offline', consecutiveFailures: 3, lastCheckSucceeded: false } },
+            { ...sampleEndpoint, id: 'b', name: 'Novo', health: { ...sampleEndpoint.health, state: 'Waiting', lastCheckAt: null, lastCheckSucceeded: null } },
+            { ...sampleEndpoint, id: 'c', name: 'Parado', isActive: false, health: { ...sampleEndpoint.health, state: 'Paused' } }
+          ])
+        )
+      )
+    );
+
+    renderApp(['/endpoints']);
+    await screen.findByText('Fora do ar');
+
+    const table = screen.getByRole('table');
+    expect(within(table).getByText('Offline')).toBeInTheDocument();
+    expect(within(table).getByText('Aguardando', { selector: 'span' })).toBeInTheDocument();
+    expect(within(table).getByText('Pausado')).toBeInTheDocument();
+  });
+
+  it('filtra por estado enviando o parâmetro state', async () => {
+    const user = userEvent.setup();
+    const states: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/endpoints', ({ request }) => {
+        states.push(new URL(request.url).searchParams.get('state'));
+        return HttpResponse.json(pageOf([sampleEndpoint]));
+      })
+    );
+
+    renderApp(['/endpoints']);
+    await screen.findByText('Health Check da API');
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'Offline');
+
+    await waitFor(() => expect(states[states.length - 1]).toBe('Offline'));
   });
 });

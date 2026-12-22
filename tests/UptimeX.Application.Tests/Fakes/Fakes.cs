@@ -1,5 +1,6 @@
 using UptimeX.Application.Abstractions;
 using UptimeX.Domain.Entities;
+using UptimeX.Domain.Enums;
 using UptimeX.Domain.Repositories;
 using UptimeX.Shared;
 
@@ -59,6 +60,7 @@ public sealed class InMemoryEndpointRepository : IEndpointRepository
         bool? isActive,
         int page,
         int pageSize,
+        EndpointHealthState? state = null,
         CancellationToken cancellationToken = default)
     {
         IEnumerable<Endpoint> query = AllEndpoints.Where(endpoint =>
@@ -180,4 +182,158 @@ public sealed class InMemoryEndpointGroupRepository : IEndpointGroupRepository
     public void Add(EndpointGroup group) => AllGroups.Add(group);
 
     public void Remove(EndpointGroup group) => AllGroups.Remove(group);
+}
+
+public sealed class InMemoryEndpointHealthRepository : IEndpointHealthRepository
+{
+    public List<EndpointHealth> All { get; } = [];
+
+    public List<(Guid EndpointId, Guid Token)> Released { get; } = [];
+
+    public List<ClaimedCheck> NextClaims { get; } = [];
+
+    public bool ManualClaimAvailable { get; set; } = true;
+
+    public bool Checkable { get; set; } = true;
+
+    public Task<EndpointHealth?> GetAsync(Guid tenantId, Guid endpointId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(All.FirstOrDefault(item => item.TenantId == tenantId && item.EndpointId == endpointId));
+
+    public Task<IReadOnlyDictionary<Guid, EndpointHealth>> GetByEndpointIdsAsync(
+        Guid tenantId,
+        IReadOnlyCollection<Guid> endpointIds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, EndpointHealth>>(
+            All.Where(item => item.TenantId == tenantId && endpointIds.Contains(item.EndpointId))
+                .ToDictionary(item => item.EndpointId));
+
+    public void Add(EndpointHealth health) => All.Add(health);
+
+    public Task<IReadOnlyList<ClaimedCheck>> ClaimDueAsync(
+        DateTimeOffset now,
+        int limit,
+        int leaseGraceSeconds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ClaimedCheck>>(NextClaims.Take(limit).ToList());
+
+    public Task<Guid?> TryClaimManualAsync(
+        Guid tenantId,
+        Guid endpointId,
+        DateTimeOffset now,
+        int leaseSeconds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<Guid?>(ManualClaimAvailable ? Guid.NewGuid() : null);
+
+    public Task ReleaseLeaseAsync(Guid endpointId, Guid leaseToken, CancellationToken cancellationToken = default)
+    {
+        Released.Add((endpointId, leaseToken));
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IsCheckableAsync(Guid endpointId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Checkable);
+}
+
+public sealed class InMemoryCheckResultRepository : ICheckResultRepository
+{
+    public List<CheckResult> All { get; } = [];
+
+    public void Add(CheckResult result) => All.Add(result);
+
+    public Task<CheckHistoryPage> ListAsync(
+        Guid tenantId,
+        Guid endpointId,
+        CheckHistoryFilter filter,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = All.Where(item => item.TenantId == tenantId && item.EndpointId == endpointId);
+        if (filter.From.HasValue)
+        {
+            query = query.Where(item => item.StartedAtUtc >= filter.From.Value);
+        }
+
+        if (filter.To.HasValue)
+        {
+            query = query.Where(item => item.StartedAtUtc <= filter.To.Value);
+        }
+
+        if (filter.IsSuccess.HasValue)
+        {
+            query = query.Where(item => item.IsSuccess == filter.IsSuccess.Value);
+        }
+
+        if (filter.StatusCode.HasValue)
+        {
+            query = query.Where(item => item.StatusCode == filter.StatusCode.Value);
+        }
+
+        var list = query.OrderByDescending(item => item.StartedAtUtc).ToList();
+        var withResponse = list.Where(item => item.ResponseTimeMs.HasValue).ToList();
+        return Task.FromResult(
+            new CheckHistoryPage(
+                list.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                list.Count,
+                list.Count(item => item.IsSuccess),
+                withResponse.Count == 0 ? null : withResponse.Average(item => item.ResponseTimeMs!.Value)));
+    }
+
+    public int PurgeBatches { get; private set; }
+
+    public Task<int> PurgeOlderThanAsync(DateTimeOffset cutoff, int batchSize, CancellationToken cancellationToken = default)
+    {
+        PurgeBatches++;
+        var expired = All.Where(item => item.StartedAtUtc < cutoff).Take(batchSize).ToList();
+        foreach (var item in expired)
+        {
+            All.Remove(item);
+        }
+
+        return Task.FromResult(expired.Count);
+    }
+}
+
+public sealed class FakeEndpointProbe : IEndpointProbe
+{
+    public ProbeOutcome Outcome { get; set; } = new(200, 120, 125, null);
+
+    public Exception? Throw { get; set; }
+
+    public int Calls { get; private set; }
+
+    public Task<ProbeOutcome> ProbeAsync(
+        string url,
+        EndpointHttpMethod method,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        if (Throw is not null)
+        {
+            throw Throw;
+        }
+
+        return Task.FromResult(Outcome);
+    }
+}
+
+public sealed class FakeCheckQueue : ICheckQueue
+{
+    public List<CheckWork> Items { get; } = [];
+
+    public int Capacity { get; set; } = 10;
+
+    public int FreeCapacity => Capacity - Items.Count;
+
+    public bool TryEnqueue(CheckWork work)
+    {
+        if (FreeCapacity <= 0)
+        {
+            return false;
+        }
+
+        Items.Add(work);
+        return true;
+    }
 }

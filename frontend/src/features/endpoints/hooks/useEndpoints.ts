@@ -19,11 +19,17 @@ import {
 } from '../api/endpointsApi';
 import { groupKeys } from '../../groups/api/groupsApi';
 
+export const MONITORING_REFRESH_MS = 15_000;
+export const MANUAL_CHECK_REFRESH_MS = 3_000;
+export const MANUAL_CHECK_POLL_WINDOW_MS = 30_000;
+
 export function useEndpoints(params: EndpointListParams) {
   return useQuery({
     queryKey: endpointKeys.list(params),
     queryFn: ({ signal }) => listEndpoints(params, signal),
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    refetchInterval: MONITORING_REFRESH_MS,
+    refetchIntervalInBackground: false
   });
 }
 
@@ -31,7 +37,9 @@ export function useEndpoint(id: string | undefined) {
   return useQuery({
     queryKey: endpointKeys.detail(id ?? ''),
     queryFn: ({ signal }) => getEndpoint(id!, signal),
-    enabled: Boolean(id)
+    enabled: Boolean(id),
+    refetchInterval: MONITORING_REFRESH_MS,
+    refetchIntervalInBackground: false
   });
 }
 

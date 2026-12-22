@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: UptimeX API - Monitoramento periódico (feature 003)
+  version: 1.3.0
+  description: |
+    Acréscimos e alterações sobre `/api/v1/endpoints` (features 001 e 002). Todas as rotas exigem
+    `Authorization: Bearer <jwt>`; o tenant vem somente do claim `tenant_id`. Recursos de outro
+    tenant, inexistentes ou excluídos respondem 404 idêntico. Erros em ProblemDetails (RFC 9457),
+    mensagens em PT-BR. Horários em UTC (ISO 8601).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /endpoints:
+    get:
+      summary: Lista endpoints (alterado - inclui saúde e filtro de estado)
+      operationId: listEndpoints
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: search, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: groupId, in: query, schema: { type: string, format: uuid } }
+        - { name: ungrouped, in: query, schema: { type: boolean } }
+        - { name: isActive, in: query, schema: { type: boolean } }
+        - name: state
+          in: query
+          description: Filtra pelo estado atual. `Paused` equivale a endpoints desativados.
+          schema: { $ref: '#/components/schemas/EndpointHealthState' }
+      responses:
+        '200':
+          description: Página de endpoints, cada um com `health`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EndpointPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /endpoints/{id}:
+    get:
+      summary: Detalhes do endpoint (alterado - inclui saúde)
+      operationId: getEndpoint
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+      responses:
+        '200':
+          description: Endpoint com `health`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Endpoint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /endpoints/{id}/status:
+    patch:
+      summary: Ativa ou desativa (alterado - reativar zera o estado e agenda nova verificação)
+      operationId: setEndpointStatus
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: Endpoint atualizado. Ao reativar, `health.state` volta a `Waiting` com zero falhas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Endpoint' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /endpoints/{id}/checks:
+    get:
+      summary: Histórico de verificações com resumo
+      operationId: listChecks
+      description: |
+        Ordenado da mais recente para a mais antiga. O `summary` cobre todo o conjunto filtrado
+        (não apenas a página). Janela limitada à retenção configurada (padrão 30 dias).
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - name: result
+          in: query
+          schema: { type: string, enum: [success, failure] }
+        - { name: statusCode, in: query, schema: { type: integer, minimum: 100, maximum: 599 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Página do histórico e resumo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckHistory' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Dispara uma verificação imediata ("Verificar agora")
+      operationId: runManualCheck
+      description: |
+        Assíncrono: responde 202 sem esperar a execução. O resultado aparece no histórico e no
+        estado quando concluir. Limite por usuário (padrão 10/minuto).
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+      responses:
+        '202':
+          description: Pedido aceito; uma verificação manual será executada.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `code = check_in_progress` (já há verificação deste endpoint em andamento) ou
+            `code = endpoint_paused` (endpoint desativado).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429':
+          description: Limite de pedidos manuais excedido (`code = rate_limited`).
+          headers:
+            Retry-After:
+              description: Segundos até poder tentar de novo.
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    EndpointId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Unauthorized:
+      description: Token ausente, inválido ou sessão encerrada.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NotFound:
+      description: Inexistente, excluído ou de outra organização (indistinguíveis).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ValidationError:
+      description: Parâmetros inválidos (erros por campo em `errors`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    EndpointHealthState:
+      type: string
+      enum: [Waiting, Online, Offline, Paused]
+    CheckOrigin:
+      type: string
+      enum: [Automatic, Manual]
+    CheckFailureCategory:
+      type: string
+      enum: [UnexpectedStatusCode, Timeout, ConnectionFailed, DnsFailure, TlsFailure, BlockedDestination, InternalError]
+    EndpointHealth:
+      type: object
+      required: [state, consecutiveFailures]
+      properties:
+        state: { $ref: '#/components/schemas/EndpointHealthState' }
+        consecutiveFailures: { type: integer, minimum: 0 }
+        lastCheckAt: { type: [string, 'null'], format: date-time }
+        lastCheckSucceeded: { type: [boolean, 'null'] }
+        lastStatusCode: { type: [integer, 'null'] }
+        lastResponseTimeMs: { type: [integer, 'null'] }
+        lastFailureMessage: { type: [string, 'null'], maxLength: 200 }
+        lastStateChangedAt: { type: [string, 'null'], format: date-time }
+    Endpoint:
+      description: Campos da feature 001 (inalterados) mais `health`.
+      type: object
+      required: [id, name, url, method, intervalSeconds, timeoutSeconds, expectedStatusCodes, isActive, createdAt, updatedAt, health]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
+        method: { type: string }
+        intervalSeconds: { type: integer }
+        timeoutSeconds: { type: integer }
+        expectedStatusCodes: { type: array, items: { type: integer } }
+        isActive: { type: boolean }
+        group:
+          type: [object, 'null']
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        health: { $ref: '#/components/schemas/EndpointHealth' }
+    EndpointPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Endpoint' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
+    CheckResult:
+      type: object
+      required: [id, origin, startedAt, durationMs, isSuccess]
+      properties:
+        id: { type: string, format: uuid }
+        origin: { $ref: '#/components/schemas/CheckOrigin' }
+        startedAt: { type: string, format: date-time }
+        durationMs: { type: integer, minimum: 0 }
+        isSuccess: { type: boolean }
+        statusCode: { type: [integer, 'null'], minimum: 100, maximum: 599 }
+        responseTimeMs: { type: [integer, 'null'], minimum: 0 }
+        failureCategory:
+          oneOf:
+            - { $ref: '#/components/schemas/CheckFailureCategory' }
+            - { type: 'null' }
+        failureMessage: { type: [string, 'null'], maxLength: 200 }
+    CheckSummary:
+      type: object
+      required: [total, successes, failures]
+      properties:
+        total: { type: integer, minimum: 0 }
+        successes: { type: integer, minimum: 0 }
+        failures: { type: integer, minimum: 0 }
+        successRate: { type: [number, 'null'], minimum: 0, maximum: 100, description: 'Percentual; nulo sem verificações.' }
+        averageResponseTimeMs: { type: [number, 'null'], description: 'Média das verificações com resposta; nulo se nenhuma.' }
+    CheckHistory:
+      type: object
+      required: [items, page, pageSize, totalCount, summary]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CheckResult' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
+        summary: { $ref: '#/components/schemas/CheckSummary' }
+    ProblemDetails:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: 'Código estável, ex.: check_in_progress, endpoint_paused, rate_limited.' }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }

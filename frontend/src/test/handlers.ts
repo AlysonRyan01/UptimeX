@@ -14,7 +14,17 @@ export const sampleEndpoint: EndpointDto = {
   isActive: true,
   group: { id: '22222222-2222-4222-8222-222222222222', name: 'Produção' },
   createdAt: '2026-12-22T10:00:00Z',
-  updatedAt: '2026-12-22T10:00:00Z'
+  updatedAt: '2026-12-22T10:00:00Z',
+  health: {
+    state: 'Online',
+    consecutiveFailures: 0,
+    lastCheckAt: '2026-12-22T10:05:00Z',
+    lastCheckSucceeded: true,
+    lastStatusCode: 200,
+    lastResponseTimeMs: 120,
+    lastFailureMessage: null,
+    lastStateChangedAt: '2026-12-22T10:05:00Z'
+  }
 };
 
 export const sampleGroup: GroupDto = {
@@ -64,6 +74,15 @@ export const handlers = [
       pageSize: 100,
       totalItems: 1,
       totalPages: 1
+    })
+  ),
+  http.get('*/api/v1/endpoints/:id/checks', () =>
+    HttpResponse.json({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      summary: { total: 0, successes: 0, failures: 0, successRate: null, averageResponseTimeMs: null }
     })
   ),
   http.get('*/api/v1/endpoints', () =>

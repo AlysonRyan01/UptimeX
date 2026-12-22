@@ -9,6 +9,7 @@ namespace UptimeX.Application.Endpoints.Commands.SetEndpointStatus;
 public sealed class SetEndpointStatusHandler(
     SetEndpointStatusValidator validator,
     IEndpointRepository endpointRepository,
+    IEndpointHealthRepository healthRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -33,14 +34,22 @@ public sealed class SetEndpointStatusHandler(
             return Result.Failure<EndpointDto>(Error.NotFound());
         }
 
-        var result = endpoint.SetActive(command.IsActive!.Value, timeProvider.GetUtcNow());
+        var wasActive = endpoint.IsActive;
+        var now = timeProvider.GetUtcNow();
+        var result = endpoint.SetActive(command.IsActive!.Value, now);
         if (result.IsFailure)
         {
             return Result.Failure<EndpointDto>(result.Error);
         }
 
+        var health = await healthRepository.GetAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
+        if (!wasActive && endpoint.IsActive)
+        {
+            health?.Reset(now);
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(EndpointDto.FromEntity(endpoint));
+        return Result.Success(EndpointDto.FromEntity(endpoint, health));
     }
 }

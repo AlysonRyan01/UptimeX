@@ -1,4 +1,5 @@
 using UptimeX.Domain.Entities;
+using UptimeX.Domain.Enums;
 using UptimeX.Shared;
 
 namespace UptimeX.Domain.Repositories;
@@ -15,6 +16,7 @@ public interface IEndpointRepository
         bool? isActive,
         int page,
         int pageSize,
+        EndpointHealthState? state = null,
         CancellationToken cancellationToken = default);
 
     void Add(Endpoint endpoint);

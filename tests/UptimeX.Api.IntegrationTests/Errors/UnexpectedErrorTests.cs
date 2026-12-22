@@ -25,6 +25,7 @@ public sealed class ThrowingEndpointRepository : IEndpointRepository
         bool? isActive,
         int page,
         int pageSize,
+        UptimeX.Domain.Enums.EndpointHealthState? state = null,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Falha inesperada simulada.");
 

@@ -17,6 +17,21 @@ export interface EndpointGroupSummary {
   name: string;
 }
 
+export const HEALTH_STATES = ['Waiting', 'Online', 'Offline', 'Paused'] as const;
+
+export type EndpointHealthState = (typeof HEALTH_STATES)[number];
+
+export interface EndpointHealthDto {
+  state: EndpointHealthState;
+  consecutiveFailures: number;
+  lastCheckAt: string | null;
+  lastCheckSucceeded: boolean | null;
+  lastStatusCode: number | null;
+  lastResponseTimeMs: number | null;
+  lastFailureMessage: string | null;
+  lastStateChangedAt: string | null;
+}
+
 export interface EndpointDto {
   id: string;
   name: string;
@@ -29,6 +44,7 @@ export interface EndpointDto {
   group: EndpointGroupSummary | null;
   createdAt: string;
   updatedAt: string;
+  health: EndpointHealthDto;
 }
 
 export interface EndpointListParams {
@@ -38,6 +54,7 @@ export interface EndpointListParams {
   groupId?: string;
   ungrouped?: boolean;
   isActive?: boolean;
+  state?: EndpointHealthState;
 }
 
 export interface CreateEndpointInput {
@@ -67,7 +84,10 @@ export const endpointKeys = {
   all: ['endpoints'] as const,
   lists: () => [...endpointKeys.all, 'list'] as const,
   list: (params: EndpointListParams) => [...endpointKeys.lists(), params] as const,
-  detail: (id: string) => [...endpointKeys.all, 'detail', id] as const
+  detail: (id: string) => [...endpointKeys.all, 'detail', id] as const,
+  checks: (id: string) => [...endpointKeys.all, 'checks', id] as const,
+  checkList: (id: string, params: CheckListParams) =>
+    [...endpointKeys.checks(id), params] as const
 };
 
 export function listEndpoints(
@@ -80,7 +100,8 @@ export function listEndpoints(
     search: params.search?.trim(),
     groupId: params.groupId,
     ungrouped: params.ungrouped ? true : undefined,
-    isActive: params.isActive
+    isActive: params.isActive,
+    state: params.state
   });
 
   return http.get<PagedResult<EndpointDto>>(`${basePath}${query}`, signal);
@@ -104,4 +125,73 @@ export function setEndpointStatus(id: string, isActive: boolean): Promise<Endpoi
 
 export function deleteEndpoint(id: string): Promise<void> {
   return http.delete(`${basePath}/${id}`);
+}
+
+export type CheckOrigin = 'Automatic' | 'Manual';
+
+export type CheckFailureCategory =
+  | 'UnexpectedStatusCode'
+  | 'Timeout'
+  | 'ConnectionFailed'
+  | 'DnsFailure'
+  | 'TlsFailure'
+  | 'BlockedDestination'
+  | 'InternalError';
+
+export interface CheckResultDto {
+  id: string;
+  origin: CheckOrigin;
+  startedAt: string;
+  durationMs: number;
+  isSuccess: boolean;
+  statusCode: number | null;
+  responseTimeMs: number | null;
+  failureCategory: CheckFailureCategory | null;
+  failureMessage: string | null;
+}
+
+export interface CheckSummaryDto {
+  total: number;
+  successes: number;
+  failures: number;
+  successRate: number | null;
+  averageResponseTimeMs: number | null;
+}
+
+export interface CheckHistoryDto {
+  items: CheckResultDto[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  summary: CheckSummaryDto;
+}
+
+export interface CheckListParams {
+  page: number;
+  pageSize: number;
+  from?: string;
+  to?: string;
+  result?: 'success' | 'failure';
+  statusCode?: number;
+}
+
+export function listChecks(
+  id: string,
+  params: CheckListParams,
+  signal?: AbortSignal
+): Promise<CheckHistoryDto> {
+  const query = buildQueryString({
+    page: params.page,
+    pageSize: params.pageSize,
+    from: params.from,
+    to: params.to,
+    result: params.result,
+    statusCode: params.statusCode
+  });
+
+  return http.get<CheckHistoryDto>(`${basePath}/${id}/checks${query}`, signal);
+}
+
+export function runCheck(id: string): Promise<void> {
+  return http.post<void>(`${basePath}/${id}/checks`, undefined);
 }

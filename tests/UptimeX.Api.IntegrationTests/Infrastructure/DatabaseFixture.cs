@@ -46,6 +46,22 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return client;
     }
 
+
+    /// <summary>Cria um banco novo e migrado no mesmo container (isola testes que varrem todos os tenants).</summary>
+    public async Task<string> CreateIsolatedDatabaseAsync()
+    {
+        var name = $"uptimex_{Guid.NewGuid():N}";
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString());
+        await using (var admin = new Npgsql.NpgsqlConnection(builder.ConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var command = new Npgsql.NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        builder.Database = name;
+        return builder.ConnectionString;
+    }
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
 
     public RealAuthWebApplicationFactory CreateRealAuthFactory(IReadOnlyDictionary<string, string?>? settings = null) =>
@@ -70,6 +86,7 @@ public sealed class ApiWebApplicationFactory(string connectionString) : WebAppli
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("DevAuth:Enabled", "false");
+        builder.UseSetting("Monitoring:Enabled", "false");
         builder.UseSetting("Jwt:Issuer", "uptimex-tests");
         builder.UseSetting("Jwt:Audience", "uptimex-tests");
         builder.UseSetting("Jwt:Key", "test-signing-key-with-at-least-32-characters-long");

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -5,7 +6,12 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { getErrorMessage } from '../../../lib/http/errors';
 import { ApiError } from '../../../lib/http/problemDetails';
 import pageStyles from '../../../styles/page.module.css';
+import { CheckHistory } from '../components/CheckHistory';
 import { EndpointActions } from '../components/EndpointActions';
+import { EndpointHealthCard } from '../components/EndpointHealthCard';
+import { EndpointStatusBadge } from '../components/EndpointStatusBadge';
+import { RunCheckButton } from '../components/RunCheckButton';
+import { MANUAL_CHECK_POLL_WINDOW_MS } from '../hooks/useEndpoints';
 import { useEndpoint } from '../hooks/useEndpoints';
 import styles from './EndpointDetailsPage.module.css';
 
@@ -24,6 +30,12 @@ function formatDateTime(value: string): string {
 export function EndpointDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const endpointQuery = useEndpoint(id);
+  const [fastRefresh, setFastRefresh] = useState(false);
+
+  const startFastRefresh = () => {
+    setFastRefresh(true);
+    window.setTimeout(() => setFastRefresh(false), MANUAL_CHECK_POLL_WINDOW_MS);
+  };
 
   if (endpointQuery.isPending) {
     return (
@@ -76,9 +88,7 @@ export function EndpointDetailsPage() {
           <p className={pageStyles.eyebrow}>Detalhes do endpoint</p>
           <div className={styles.titleRow}>
             <h1 className={pageStyles.title}>{endpoint.name}</h1>
-            <Badge tone={endpoint.isActive ? 'success' : 'neutral'}>
-              {endpoint.isActive ? 'Ativo' : 'Inativo'}
-            </Badge>
+            <EndpointStatusBadge state={endpoint.health.state} />
           </div>
           <p className={pageStyles.subtitle}>{endpoint.url}</p>
         </div>
@@ -86,9 +96,16 @@ export function EndpointDetailsPage() {
           <Link to="/endpoints" className={pageStyles.secondaryLink}>
             Voltar
           </Link>
+          <RunCheckButton
+            endpointId={endpoint.id}
+            disabled={!endpoint.isActive}
+            onAccepted={startFastRefresh}
+          />
           <EndpointActions endpoint={endpoint} />
         </div>
       </div>
+
+      <EndpointHealthCard health={endpoint.health} />
 
       <div className={pageStyles.card}>
         <div className={pageStyles.cardBody}>
@@ -151,6 +168,8 @@ export function EndpointDetailsPage() {
           </dl>
         </div>
       </div>
+
+      <CheckHistory endpointId={endpoint.id} fastRefresh={fastRefresh} />
     </section>
   );
 }

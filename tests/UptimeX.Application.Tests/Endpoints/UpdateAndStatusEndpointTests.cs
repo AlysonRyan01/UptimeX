@@ -14,6 +14,7 @@ public sealed class UpdateAndStatusEndpointTests
     private readonly Guid _tenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private readonly InMemoryEndpointRepository _endpoints = new();
     private readonly InMemoryEndpointGroupRepository _groups = new();
+    private readonly InMemoryEndpointHealthRepository _health = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FixedTimeProvider _time = new(Now);
 
@@ -22,6 +23,7 @@ public sealed class UpdateAndStatusEndpointTests
             new UpdateEndpointValidator(),
             _endpoints,
             _groups,
+            _health,
             new FakeCurrentUser(_tenantId),
             _unitOfWork,
             _time);
@@ -30,6 +32,7 @@ public sealed class UpdateAndStatusEndpointTests
         new(
             new SetEndpointStatusValidator(),
             _endpoints,
+            _health,
             new FakeCurrentUser(_tenantId),
             _unitOfWork,
             _time);
