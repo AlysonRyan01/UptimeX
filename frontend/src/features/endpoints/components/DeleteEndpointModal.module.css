@@ -1,0 +1,11 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.warning {
+  color: var(--color-text-muted);
+}

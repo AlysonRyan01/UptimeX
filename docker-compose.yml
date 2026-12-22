@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: uptimex-postgres
+    environment:
+      POSTGRES_DB: uptimex
+      POSTGRES_USER: uptimex
+      POSTGRES_PASSWORD: uptimex
+    ports:
+      - "5432:5432"
+    volumes:
+      - uptimex-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uptimex -d uptimex"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/UptimeX.Api/Dockerfile
+    container_name: uptimex-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=uptimex;Username=uptimex;Password=uptimex
+      DevAuth__Enabled: "true"
+    ports:
+      - "5080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["full"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: uptimex-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+    profiles: ["full"]
+
+volumes:
+  uptimex-postgres-data:
