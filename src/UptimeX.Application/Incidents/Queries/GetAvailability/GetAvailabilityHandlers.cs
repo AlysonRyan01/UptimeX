@@ -45,6 +45,18 @@ internal static class AvailabilityMath
         return Math.Round(Math.Clamp(value, 0d, 100d), 2, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>Média simples dos endpoints com tempo monitorado; nulo quando não há nenhum.</summary>
+    public static double? OrganizationPercent(IEnumerable<EndpointAvailabilityRow> rows)
+    {
+        var considered = rows.Where(row => row.MonitoredSeconds > 0).ToList();
+        return considered.Count == 0
+            ? null
+            : Math.Round(
+                considered.Average(row => Percent(row.MonitoredSeconds, row.DowntimeSeconds)!.Value),
+                2,
+                MidpointRounding.AwayFromZero);
+    }
+
     public static (DateTimeOffset From, DateTimeOffset To) Period(
         GetAvailabilityQuery query,
         DateTimeOffset now)
@@ -115,12 +127,7 @@ public sealed class GetOrganizationAvailabilityHandler(
             currentUser.TenantId, null, from, to, now, cancellationToken);
 
         var considered = rows.Where(row => row.MonitoredSeconds > 0).ToList();
-        double? percent = considered.Count == 0
-            ? null
-            : Math.Round(
-                considered.Average(row => AvailabilityMath.Percent(row.MonitoredSeconds, row.DowntimeSeconds)!.Value),
-                2,
-                MidpointRounding.AwayFromZero);
+        var percent = AvailabilityMath.OrganizationPercent(considered);
 
         return Result.Success(
             new AvailabilityDto(

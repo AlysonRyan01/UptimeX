@@ -1,80 +1,13 @@
 .shell {
   min-height: 100vh;
+}
+
+.content {
   display: flex;
   flex-direction: column;
-}
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  height: var(--header-height);
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid var(--color-border);
-  backdrop-filter: blur(8px);
-}
-
-.headerInner {
-  max-width: var(--content-width);
-  height: 100%;
-  margin: 0 auto;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  gap: 32px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-text);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.brand:hover {
-  text-decoration: none;
-}
-
-.brandMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #4f46e5, #06b6d4);
-  color: #ffffff;
-  font-size: 17px;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.navLink {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.navLink:hover {
-  color: var(--color-text);
-  background: var(--color-surface-muted);
-  text-decoration: none;
-}
-
-.active {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--sidebar-width);
 }
 
 .main {
@@ -82,18 +15,29 @@
   width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 16px 24px 64px;
 }
 
-.userArea {
+.anonymous {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-.userName {
-  color: var(--color-text-muted);
-  font-size: 14px;
-  font-weight: 600;
+.anonymousBrand {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-6);
+}
+
+@media (max-width: 1199px) {
+  .content {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .main {
+    padding: 12px 12px 48px;
+  }
 }

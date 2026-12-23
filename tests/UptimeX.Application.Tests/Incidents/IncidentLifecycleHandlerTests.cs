@@ -38,7 +38,7 @@ public sealed class IncidentLifecycleHandlerTests
     }
 
     private RunCheckHandler Handler() =>
-        new(_endpoints, _health, _checks, _incidents, new NotificationPlanner(_notifications), _probe, _unit, _time, _options);
+        new(_endpoints, _health, _checks, _incidents, new NotificationPlanner(_notifications), _probe, _unit, new FakeDashboardNotifier(), _time, _options);
 
     private async Task CheckAsync(Endpoint endpoint, ProbeOutcome outcome, int minutesLater = 0)
     {

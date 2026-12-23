@@ -16,6 +16,7 @@ public sealed class RunCheckHandler(
     NotificationPlanner notificationPlanner,
     IEndpointProbe probe,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider,
     MonitoringOptions options,
     ILogger<RunCheckHandler>? logger = null)
@@ -137,6 +138,7 @@ public sealed class RunCheckHandler(
         var incidentChange = await ApplyIncidentAsync(work, health, previousState, result, cancellationToken);
         health.ReleaseLease(work.LeaseToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        dashboardNotifier.Changed(work.TenantId);
 
         logger?.LogInformation(
             "CheckCompleted endpoint {EndpointId} origin {Origin} success {IsSuccess} category {Category} durationMs {DurationMs}",

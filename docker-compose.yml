@@ -51,12 +51,16 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__User: uptimex
       RabbitMq__Password: "${RABBITMQ_PASSWORD:-uptimex}"
+      # Dashboard em tempo real (feature 006): backplane do SignalR entre instâncias.
+      Redis__ConnectionString: redis:6379
     ports:
       - "5080:8080"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     profiles: ["full"]
 
@@ -77,6 +81,16 @@ services:
       retries: 10
     profiles: ["full"]
 
+  redis:
+    image: redis:7-alpine
+    container_name: uptimex-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    profiles: ["full"]
+
   frontend:
     build:
       context: ./frontend
@@ -92,7 +106,7 @@ services:
   # ATENÇÃO: variáveis de ambiente baseadas na documentação da série v2 da Evolution API e ainda
   # NÃO validadas contra uma instância real; confirme na documentação oficial da versão fixada.
   evolution-api:
-    image: atendai/evolution-api:v2.2.3
+    image: evoapicloud/evolution-api:v2.3.7
     container_name: uptimex-evolution-api
     environment:
       SERVER_URL: http://evolution-api:8080

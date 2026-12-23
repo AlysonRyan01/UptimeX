@@ -24,7 +24,7 @@ describe('LoginPage', () => {
     expect(calls).toBe(0);
   });
 
-  it('entra com sucesso e leva à lista de endpoints', async () => {
+  it('entra com sucesso e leva ao dashboard', async () => {
     const user = userEvent.setup();
     let body: unknown;
     server.use(
@@ -39,7 +39,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Senha'), 'Senha-Segura-123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Endpoints' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(body).toEqual({ email: 'maria@exemplo.com', password: 'Senha-Segura-123' });
   });
 

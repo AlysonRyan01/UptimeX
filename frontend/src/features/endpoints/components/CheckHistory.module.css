@@ -1,5 +1,5 @@
 .title {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -20,7 +20,7 @@
 
 .summary dt {
   font-size: 12px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted);
 }
 
 .summary dd {

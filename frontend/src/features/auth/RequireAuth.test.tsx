@@ -18,12 +18,12 @@ describe('RequireAuth', () => {
   it('redireciona login e cadastro para a área autenticada quando já há sessão', async () => {
     renderApp(['/entrar']);
 
-    expect(await screen.findByRole('heading', { name: 'Endpoints' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('redireciona o cadastro para a área autenticada quando já há sessão', async () => {
     renderApp(['/cadastro']);
 
-    expect(await screen.findByRole('heading', { name: 'Endpoints' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 });

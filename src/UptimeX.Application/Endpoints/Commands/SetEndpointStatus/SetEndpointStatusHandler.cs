@@ -16,6 +16,7 @@ public sealed class SetEndpointStatusHandler(
     IEndpointPauseRepository pauseRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider,
     ILogger<SetEndpointStatusHandler>? logger = null)
 {
@@ -72,6 +73,7 @@ public sealed class SetEndpointStatusHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        dashboardNotifier.Changed(currentUser.TenantId);
 
         if (closedIncident is not null)
         {

@@ -38,7 +38,7 @@ describe('RegisterPage', () => {
     expect(calls).toBe(0);
   });
 
-  it('cria a conta e leva à lista de endpoints', async () => {
+  it('cria a conta e leva ao dashboard', async () => {
     const user = userEvent.setup();
     let body: Record<string, unknown> = {};
     server.use(
@@ -52,7 +52,7 @@ describe('RegisterPage', () => {
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    expect(await screen.findByRole('heading', { name: 'Endpoints' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(body).toMatchObject({
       name: 'Maria Silva',
       email: 'maria@exemplo.com',

@@ -30,5 +30,9 @@ public sealed class CheckResultConfiguration : IEntityTypeConfiguration<CheckRes
             .IsDescending(false, false, true)
             .HasDatabaseName("IX_check_results_endpoint_success_started");
         builder.HasIndex(result => result.StartedAtUtc).HasDatabaseName("IX_check_results_started");
+        builder.HasIndex(result => new { result.TenantId, result.StartedAtUtc })
+            .IsDescending(false, true)
+            .IncludeProperties(result => new { result.EndpointId, result.ResponseTimeMs })
+            .HasDatabaseName("IX_check_results_tenant_started");
     }
 }

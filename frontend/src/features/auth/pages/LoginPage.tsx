@@ -29,7 +29,7 @@ export function LoginPage() {
   });
 
   const from = (location.state as LocationState | null)?.from;
-  const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/endpoints';
+  const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/';
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);

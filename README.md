@@ -1,81 +1,136 @@
 # UptimeX
 
-SaaS de monitoramento de disponibilidade de APIs (ASP.NET Core / .NET 10, PostgreSQL, React).
+**Monitoramento de disponibilidade de APIs, com incidentes automáticos, alertas por WhatsApp e painel em tempo real.**
 
-## Monitoramento periódico (feature 003)
+[![CI](https://github.com/AlysonRyan01/UptimeX/actions/workflows/ci.yml/badge.svg)](https://github.com/AlysonRyan01/UptimeX/actions/workflows/ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![React 18](https://img.shields.io/badge/React-18-61DAFB)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-Endpoints ativos são verificados automaticamente no intervalo configurado. A seção `Monitoring`
-(variáveis `Monitoring__*`) define parâmetros de plataforma; não são campos do endpoint.
+![Painel do UptimeX com um incidente em andamento](docs/images/dashboard.png)
 
-| Chave | Padrão | Faixa | Descrição |
-| --- | --- | --- | --- |
-| `Enabled` | `true` | — | Liga o despachante (Quartz) e os workers |
-| `FailureThreshold` | `3` | 1–10 | Falhas consecutivas para um endpoint ficar Offline (global) |
-| `RetentionDays` | `30` | 1–365 | Retenção do histórico de verificações |
-| `MaxConcurrency` | `20` | 1–200 | Verificações simultâneas por instância |
-| `DispatchIntervalSeconds` | `5` | 1–60 | Cadência do despachante |
-| `LeaseGraceSeconds` | `30` | 5–300 | Folga da trava de execução além do timeout |
-| `ManualChecksPerMinute` | `10` | 1–120 | Limite de "Verificar agora" por usuário |
-| `AllowPrivateDestinations` | `false` | — | Permite destinos internos; **somente** Development/Testing (falha o startup caso contrário) |
+<sub>Tela real da aplicação, com dados de demonstração.</sub>
 
-Destinos internos (loopback, redes privadas, link-local/metadados de nuvem, IPv6 local) são sempre
-bloqueados na conexão, a menos que `AllowPrivateDestinations=true` em desenvolvimento. No
-`docker-compose.yml` use `MONITORING_ALLOW_PRIVATE=true` para monitorar serviços locais.
+O usuário cadastra suas APIs, o UptimeX as verifica periodicamente e, quando uma cai, abre um
+incidente, avisa a equipe e atualiza o painel sozinho. É um SaaS multi-organização, feito de ponta a
+ponta: API, processamento em segundo plano, interface web, testes e infraestrutura local.
 
-Detalhes: `specs/003-periodic-monitoring/` (spec, plano, contrato e quickstart).
+## O que ele faz
 
-## Incidentes (feature 004)
+- **Cadastro de endpoints** com método, intervalo, timeout, códigos esperados e grupos.
+- **Verificação automática**, com histórico, e verificação manual sob demanda.
+- **Incidentes** abertos após falhas consecutivas e encerrados na recuperação, com disponibilidade
+  calculada por período.
+- **Alertas por WhatsApp** de queda e recuperação, com preferências por usuário.
+- **Painel em tempo real** com status, disponibilidade, tempo de resposta e últimas verificações.
+- **Contas e sessões** com login, renovação, logout e recuperação de senha.
 
-Um incidente é um período de indisponibilidade de um endpoint.
+## Problemas de engenharia resolvidos
 
-- **Abertura**: quando o endpoint passa a Offline (3 falhas consecutivas). O início é a primeira falha
-  da sequência. Há no máximo um incidente aberto por endpoint.
-- **Encerramento**: `ResolvedAutomatically` (voltou a Online), `ResolvedManually` (descrição
-  obrigatória de 1 a 1000 caracteres), `ClosedByReactivation` (endpoint desativado e reativado) e
-  `ClosedByDeletion` (endpoint excluído). Resolver manualmente não muda o estado do endpoint nem abre
-  outro incidente enquanto ele seguir Offline.
-- **Pausa**: desativar um endpoint com incidente aberto mantém o incidente aberto (`monitoringPaused`);
-  o tempo pausado não conta na disponibilidade.
-- **Disponibilidade**: `100 × (1 − indisponível / monitorado)` no período (padrão 24 h, máximo 366
-  dias), arredondada a 2 casas; `null` ("Sem dados") quando não há tempo monitorado. Na organização é a
-  média simples dos endpoints não excluídos. Calculada sob demanda, sem agregados armazenados.
-- Incidentes são mantidos indefinidamente.
+| Problema | Solução | Onde ver |
+|---|---|---|
+| Várias instâncias não podem verificar o mesmo endpoint ao mesmo tempo | Reserva atômica no PostgreSQL com `FOR UPDATE SKIP LOCKED` e trava com expiração | [`EndpointHealthRepository`](src/UptimeX.Infrastructure/Persistence/Repositories/EndpointHealthRepository.cs) |
+| A URL é escolhida pelo usuário, o que abre espaço para SSRF | O IP é validado no momento da conexão; redes internas e metadados de nuvem são bloqueados e redirecionamentos não são seguidos | [`DestinationGuard`](src/UptimeX.Infrastructure/Monitoring/DestinationGuard.cs), [`HttpEndpointProbe`](src/UptimeX.Infrastructure/Monitoring/HttpEndpointProbe.cs) |
+| Falha no WhatsApp não pode perder aviso nem atrasar o monitoramento | O aviso é gravado na mesma transação do incidente e entregue depois via RabbitMQ, com novas tentativas | [`Notifications`](src/UptimeX.Infrastructure/Notifications) |
+| Resolução manual e automática do mesmo incidente ao mesmo tempo | Concorrência otimista e índice único parcial: só um incidente aberto por endpoint | [`IncidentConfiguration`](src/UptimeX.Infrastructure/Persistence/Configurations/IncidentConfiguration.cs) |
+| Roubo de refresh token | Rotação a cada uso, apenas o hash no banco e revogação da sessão quando há reuso | [`RefreshHandler`](src/UptimeX.Application/Auth/Commands/Refresh/RefreshHandler.cs) |
+| Uma organização nunca pode ver dados de outra | Filtro por tenant no servidor, também no tempo real, coberto por testes de isolamento | [`Isolation`](tests/UptimeX.Api.IntegrationTests/Isolation) |
+| Tempo real com mais de uma instância | SignalR com backplane Redis; o servidor envia só um aviso, agrupado, e o navegador consulta a API | [`Realtime`](src/UptimeX.Infrastructure/Realtime) |
+| Painel rápido com muito histórico | Índice dedicado; teste automatizado com 1 milhão de verificações exige resposta abaixo de 2 s | [`DashboardPerformanceTests`](tests/UptimeX.Api.IntegrationTests/Dashboard/DashboardPerformanceTests.cs) |
 
-Rotas: `GET /api/v1/incidents`, `/incidents/availability`, `/incidents/{id}`,
-`POST /incidents/{id}/resolution`, `PUT /incidents/{id}/description`,
-`GET /endpoints/{id}/incidents` e `/endpoints/{id}/availability`.
+## Tecnologias
 
-Detalhes: `specs/004-incidents/` (spec, plano, contrato e quickstart).
+| Camada | Ferramentas |
+|---|---|
+| Backend | C#, ASP.NET Core (.NET 10), Entity Framework Core, FluentValidation, Serilog, Swagger |
+| Dados e mensageria | PostgreSQL, RabbitMQ, Redis |
+| Segundo plano e tempo real | Quartz.NET, SignalR |
+| Frontend | React, TypeScript, Vite, TanStack Query, React Hook Form, Zod, CSS Modules |
+| Testes | xUnit, Testcontainers, Vitest, Testing Library, MSW |
+| Entrega | Docker Compose, GitHub Actions |
 
-## Notificações por WhatsApp (feature 005)
+## Arquitetura
 
-Quando um incidente abre ou é resolvido, os usuários da organização recebem um aviso por WhatsApp.
+```mermaid
+flowchart LR
+    U[Navegador<br/>React] -->|REST / WebSocket| API[API ASP.NET Core]
+    API --> DB[(PostgreSQL)]
+    API <-->|backplane| R[(Redis)]
+    API -->|verificações HTTP| T[APIs monitoradas]
+    API -->|avisos| MQ[[RabbitMQ]]
+    MQ --> API
+    API --> E[Evolution API<br/>WhatsApp]
+```
 
-- **Quem recebe**: todos os usuários da organização, por padrão. Cada usuário pode desligar os
-  próprios avisos e silenciar endpoints específicos (página "Notificações" ou botão no endpoint).
-- **Abertura**: um aviso por usuário elegível, sem repetição enquanto o incidente seguir aberto.
-- **Resolução**: só para quem recebeu a abertura, e só em `ResolvedAutomatically` e
-  `ResolvedManually` (a mensagem cita quem resolveu e que há descrição, nunca o texto dela).
-  Reativar ou excluir o endpoint não gera aviso.
-- **Entrega**: o aviso é gravado na mesma transação do incidente (tabela `notifications`, que também é
-  o histórico), um job Quartz o publica no RabbitMQ e um consumidor envia pela Evolution API. Falha
-  temporária → novas tentativas com espera crescente por até **15 minutos**; depois, `Failed`.
-  Estados: `Pending`, `Sent`, `Failed`, `NotSent`. Falhas de envio nunca afetam verificações nem
-  incidentes. A entrega é *at-least-once*: uma queda do processo entre o envio e a gravação do
-  resultado pode repetir uma mensagem (janela de milissegundos).
-- **Privacidade**: as mensagens não trazem a URL do endpoint; logs e histórico não trazem número,
-  texto ou descrição.
+O backend é dividido em camadas, com as dependências apontando para o domínio:
 
-Configuração (variáveis de ambiente): `Notifications__Enabled` (obrigatório fora de Development),
-`RabbitMq__Host`, `RabbitMq__Port`, `RabbitMq__User`, `RabbitMq__Password`, `Evolution__*` (feature
-002). O `docker compose --profile full up` já sobe o serviço `rabbitmq` (painel em
-`http://localhost:15672`; defina `RABBITMQ_PASSWORD` fora de desenvolvimento). Sem a Evolution API
-configurada, os avisos terminam como `NotSent` (`provider_disabled`).
+```text
+src/
+  UptimeX.Domain          entidades, regras de negócio e Result pattern
+  UptimeX.Application     casos de uso (um handler por caso de uso)
+  UptimeX.Infrastructure  banco, monitoramento, mensageria e tempo real
+  UptimeX.Api             controllers, autenticação e erros (ProblemDetails)
+  UptimeX.Shared          tipos transversais
+frontend/                 SPA organizada por funcionalidade
+tests/                    domínio, aplicação e integração
+specs/                    especificação, plano e tarefas de cada funcionalidade
+```
 
-> Antes de liberar a feature, valide a entrega real por WhatsApp (tarefa T066 da spec 002).
+Decisões deliberadas: erros esperados são valores de retorno, não exceções; e não há MediatR,
+AutoMapper nem repositório genérico. As regras estão na
+[constituição do projeto](.specify/memory/constitution.md).
 
-Rotas: `GET`/`PUT /api/v1/notifications/preferences`,
-`PUT`/`DELETE /api/v1/notifications/preferences/muted-endpoints/{endpointId}` e
-`GET /api/v1/incidents/{id}/notifications`.
+## Qualidade
 
-Detalhes: `specs/005-notifications/` (spec, plano, contrato e quickstart).
+- Mais de **700 testes** automatizados no backend e no frontend.
+- Testes de integração contra **PostgreSQL, RabbitMQ e Redis reais**, em containers.
+- Testes de contrato da API, de isolamento entre organizações e de vazamento de segredos em logs.
+- Build e testes executados no GitHub Actions a cada pull request.
+
+## Como foi construído
+
+Cada funcionalidade passou por especificação, plano, tarefas e implementação, usando o
+[GitHub Spec Kit](https://github.com/github/spec-kit) com assistência de IA. Os documentos, com as
+alternativas descartadas em cada decisão, estão em [`specs/`](specs).
+
+## Rodando localmente
+
+Só é preciso ter o Docker:
+
+```bash
+git clone https://github.com/AlysonRyan01/UptimeX.git
+cd UptimeX
+docker compose --profile full up -d --build
+```
+
+| Serviço | Endereço |
+|---|---|
+| Aplicação | http://localhost:5173 |
+| Swagger | http://localhost:5080/swagger |
+
+Crie uma conta e cadastre `https://jsonplaceholder.typicode.com/posts/1`. Para ver um incidente,
+cadastre `https://postman-echo.com/status/500`.
+
+Os testes precisam do Docker, do SDK do .NET 10 e do Node 22:
+
+```bash
+dotnet test UptimeX.sln
+cd frontend && npm ci && npm test -- --run
+```
+
+Variáveis, limites e regras de cada funcionalidade: [docs/configuracao.md](docs/configuracao.md).
+
+## Estado atual
+
+As funcionalidades acima estão implementadas e rodam localmente. O que ainda falta:
+
+- validar a entrega de mensagens com um número real de WhatsApp;
+- preparar a configuração de produção (o `docker-compose.yml` é de desenvolvimento).
+
+## Autor e licença
+
+[Alyson Ryan Ullirsch](https://github.com/AlysonRyan01). Distribuído sob a [licença MIT](LICENSE).
+
+O visual é adaptado do [Horizon UI](https://github.com/horizon-ui) (MIT); a fonte DM Sans usa a
+licença OFL.

@@ -6,7 +6,7 @@
 
 .formError {
   padding: 12px 14px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   background: var(--color-danger-soft);
   color: var(--color-danger);

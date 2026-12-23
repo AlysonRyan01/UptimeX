@@ -6,6 +6,7 @@ using UptimeX.Application.Auth.Commands.Refresh;
 using UptimeX.Application.Auth.Commands.Register;
 using UptimeX.Application.Auth.Commands.ResetPassword;
 using UptimeX.Application.Auth.Queries.GetMe;
+using UptimeX.Application.Dashboard.Queries.GetDashboard;
 using UptimeX.Application.EndpointGroups.Commands.CreateGroup;
 using UptimeX.Application.EndpointGroups.Commands.DeleteGroup;
 using UptimeX.Application.EndpointGroups.Commands.UpdateGroup;
@@ -94,6 +95,9 @@ public static class DependencyInjection
         services.AddScoped<UpdatePreferencesHandler>();
         services.AddScoped<SetEndpointMutedHandler>();
         services.AddScoped<ListIncidentNotificationsHandler>();
+
+        services.AddScoped<GetDashboardQueryValidator>();
+        services.AddScoped<GetDashboardHandler>();
 
         return services;
     }

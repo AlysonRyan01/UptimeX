@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PublicOnly, RequireAuth } from '../features/auth/RequireAuth';
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
@@ -23,7 +24,7 @@ export function AppRoutes() {
       <Route path="/recuperar-senha" element={<ForgotPasswordPage />} />
       <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<Navigate to="/endpoints" replace />} />
+        <Route path="/" element={<DashboardPage />} />
         <Route path="/endpoints" element={<EndpointListPage />} />
         <Route path="/endpoints/new" element={<EndpointFormPage />} />
         <Route path="/endpoints/:id" element={<EndpointDetailsPage />} />

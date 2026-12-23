@@ -33,6 +33,13 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     }
 }
 
+public sealed class FakeDashboardNotifier : IDashboardNotifier
+{
+    public List<Guid> Tenants { get; } = [];
+
+    public void Changed(Guid tenantId) => Tenants.Add(tenantId);
+}
+
 public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
@@ -43,6 +50,11 @@ public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 public sealed class InMemoryEndpointRepository : IEndpointRepository
 {
     public List<Endpoint> AllEndpoints { get; } = [];
+
+    public EndpointStateCounts StateCounts { get; set; } = new(0, 0, 0, 0);
+
+    public Task<EndpointStateCounts> CountByStateAsync(Guid tenantId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(StateCounts);
 
     public Task<Endpoint?> GetByIdAsync(
         Guid tenantId,
@@ -239,6 +251,32 @@ public sealed class InMemoryCheckResultRepository : ICheckResultRepository
     public List<CheckResult> All { get; } = [];
 
     public void Add(CheckResult result) => All.Add(result);
+
+    /// <summary>Janela pedida na última média, para conferir o período.</summary>
+    public (DateTimeOffset From, DateTimeOffset To) AveragedPeriod { get; private set; }
+
+    public Task<double?> GetAverageResponseTimeAsync(
+        Guid tenantId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken = default)
+    {
+        AveragedPeriod = (from, to);
+        return Task.FromResult(All
+            .Where(item => item.TenantId == tenantId && item.StartedAtUtc >= from && item.StartedAtUtc <= to)
+            .Average(item => (double?)item.ResponseTimeMs));
+    }
+
+    public Task<IReadOnlyList<RecentCheckView>> ListRecentAsync(
+        Guid tenantId,
+        int take,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<RecentCheckView>>(All
+            .Where(item => item.TenantId == tenantId)
+            .OrderByDescending(item => item.StartedAtUtc)
+            .Take(take)
+            .Select(item => new RecentCheckView(item, "endpoint"))
+            .ToList());
 
     public Task<CheckHistoryPage> ListAsync(
         Guid tenantId,

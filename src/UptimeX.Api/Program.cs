@@ -5,16 +5,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Serilog;
+using Serilog.Events;
 using UptimeX.Api.Extensions;
 using UptimeX.Api.Middleware;
 using UptimeX.Api.Security;
 using UptimeX.Application;
 using UptimeX.Infrastructure;
+using UptimeX.Infrastructure.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((_, services, configuration) => configuration
     .MinimumLevel.Information()
+    // Os logs de requisição do ASP.NET trazem a query string, e o hub recebe o access token por ela.
+    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .ReadFrom.Services(services)
     .Enrich.FromLogContext()
     .WriteTo.Console());
@@ -97,6 +101,7 @@ builder.Services.AddAuthInfrastructure(builder.Configuration, builder.Environmen
 builder.Services.AddMonitoring(builder.Configuration, builder.Environment);
 builder.Services.AddNotifications(builder.Configuration, builder.Environment);
 builder.Services.AddUptimeXRateLimiting(builder.Configuration);
+builder.Services.AddRealtime(builder.Configuration);
 if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
 {
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -135,6 +140,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<DashboardHub>(DashboardHub.Path, options => options.CloseOnAuthenticationExpiration = true);
 
 app.Run();
 

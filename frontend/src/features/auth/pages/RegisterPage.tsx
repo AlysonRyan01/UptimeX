@@ -33,7 +33,7 @@ export function RegisterPage() {
         organizationName: values.organizationName || undefined
       });
       signIn(result);
-      navigate('/endpoints', { replace: true });
+      navigate('/', { replace: true });
     } catch (caught) {
       if (caught instanceof ApiError) {
         if (caught.code === 'email_already_registered') {

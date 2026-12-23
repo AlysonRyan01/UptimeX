@@ -30,7 +30,7 @@ public sealed class ResolveIncidentHandlerTests
     }
 
     private ResolveIncidentHandler Resolve(Guid? tenant = null) =>
-        new(new ResolveIncidentValidator(), _incidents, new NotificationPlanner(new InMemoryNotificationRepository(new InMemoryUserRepository(), new InMemoryNotificationPreferenceRepository())), new FakeCurrentUser(tenant ?? _tenant, _user), _unit, _time);
+        new(new ResolveIncidentValidator(), _incidents, new NotificationPlanner(new InMemoryNotificationRepository(new InMemoryUserRepository(), new InMemoryNotificationPreferenceRepository())), new FakeCurrentUser(tenant ?? _tenant, _user), _unit, new FakeDashboardNotifier(), _time);
 
     private UpdateIncidentDescriptionHandler Update() =>
         new(new UpdateIncidentDescriptionValidator(), _incidents, new FakeCurrentUser(_tenant, _user), _unit, _time);

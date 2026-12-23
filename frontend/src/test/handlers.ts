@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import type { Dashboard } from '../features/dashboard/api/dashboardApi';
 import type { AuthResult, AuthUser } from '../features/auth/api/authApi';
 import type { EndpointDto } from '../features/endpoints/api/endpointsApi';
 import type { IncidentDto } from '../features/incidents/api/incidentsApi';
@@ -143,8 +144,44 @@ export const authHandlers = [
   http.post('*/api/v1/auth/password/reset', () => new HttpResponse(null, { status: 204 }))
 ];
 
+export const sampleDashboard: Dashboard = {
+  generatedAtUtc: '2026-12-23T12:00:00Z',
+  period: '24h',
+  from: '2026-12-22T12:00:00Z',
+  to: '2026-12-23T12:00:00Z',
+  endpoints: { total: 5, online: 2, offline: 1, waiting: 1, paused: 1 },
+  availabilityPercent: 99.5,
+  averageResponseTimeMs: 120.6,
+  activeIncidentCount: 1,
+  activeIncidents: [
+    {
+      id: '55555555-5555-4555-8555-555555555555',
+      endpointId: '99999999-9999-4999-8999-999999999999',
+      endpointName: 'API de pagamentos',
+      startedAtUtc: '2026-12-23T11:00:00Z',
+      durationSeconds: 3600,
+      failureReason: 'O destino não respondeu dentro do tempo limite.',
+      monitoringPaused: true
+    }
+  ],
+  recentChecks: [
+    {
+      id: '66666666-6666-4666-8666-666666666666',
+      endpointId: '11111111-1111-4111-8111-111111111111',
+      endpointName: 'Health Check da API',
+      startedAtUtc: '2026-12-23T11:59:00Z',
+      isSuccess: true,
+      statusCode: 200,
+      responseTimeMs: 120,
+      failureMessage: null,
+      origin: 'Automatic'
+    }
+  ]
+};
+
 export const handlers = [
   ...authHandlers,
+  http.get('*/api/v1/dashboard', () => HttpResponse.json(sampleDashboard)),
   http.get('*/api/v1/groups', () =>
     HttpResponse.json({
       items: [sampleGroup],

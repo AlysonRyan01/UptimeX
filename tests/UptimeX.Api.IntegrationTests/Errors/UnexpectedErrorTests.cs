@@ -29,6 +29,9 @@ public sealed class ThrowingEndpointRepository : IEndpointRepository
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Falha inesperada simulada.");
 
+    public Task<EndpointStateCounts> CountByStateAsync(Guid tenantId, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Falha inesperada simulada.");
+
     public void Add(Endpoint endpoint) => throw new InvalidOperationException("Falha inesperada simulada.");
 
     public Task<IReadOnlyList<Endpoint>> GetByGroupAsync(

@@ -23,15 +23,15 @@
 }
 
 .success {
-  background: #166534;
+  background: var(--color-success);
 }
 
 .error {
-  background: #b91c1c;
+  background: var(--color-danger);
 }
 
 .info {
-  background: #3730a3;
+  background: var(--color-primary-hover);
 }
 
 .close {
