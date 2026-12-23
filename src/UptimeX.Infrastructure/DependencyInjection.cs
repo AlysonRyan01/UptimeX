@@ -6,6 +6,7 @@ using UptimeX.Application.Abstractions;
 using UptimeX.Domain.Repositories;
 using Quartz;
 using UptimeX.Application.Monitoring;
+using UptimeX.Application.Notifications;
 using UptimeX.Infrastructure.Monitoring;
 using UptimeX.Infrastructure.Monitoring.Jobs;
 using UptimeX.Infrastructure.Notifications;
@@ -36,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<ICheckResultRepository, CheckResultRepository>();
         services.AddScoped<IIncidentRepository, IncidentRepository>();
         services.AddScoped<IEndpointPauseRepository, EndpointPauseRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
 
@@ -141,6 +144,66 @@ public static class DependencyInjection
                 .ForJob(purgeKey)
                 .WithIdentity("purge-checks-boot")
                 .StartAt(DateTimeOffset.UtcNow.AddSeconds(30)));
+        });
+        services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+
+        return services;
+    }
+    /// <summary>Notificações (feature 005): fila RabbitMQ, remetente de WhatsApp e, quando habilitado, publicador e consumidor.</summary>
+    public static IServiceCollection AddNotifications(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var options = new NotificationOptions();
+        configuration.GetSection(NotificationOptions.SectionName).Bind(options);
+
+        if (!options.Enabled && !environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("Notifications:Enabled deve ser true fora do ambiente Development.");
+        }
+
+        services.Configure<RabbitMqOptions>(configuration.GetSection(RabbitMqOptions.SectionName));
+        services.AddSingleton(options);
+        services.AddSingleton(new NotificationSettings(
+            TimeSpan.FromMinutes(options.RetryWindowMinutes),
+            TimeSpan.FromSeconds(options.MaxBackoffSeconds),
+            TimeSpan.FromMinutes(options.RepublishAfterMinutes)));
+        services.AddSingleton<INotificationQueue, RabbitMqNotificationQueue>();
+
+        if (configuration.GetValue<bool>("Evolution:Enabled"))
+        {
+            services.AddScoped<IWhatsAppSender, EvolutionWhatsAppSender>();
+        }
+        else
+        {
+            services.AddScoped<IWhatsAppSender, DisabledWhatsAppSender>();
+        }
+
+        if (!options.Enabled)
+        {
+            return services;
+        }
+
+        if (string.IsNullOrWhiteSpace(configuration[$"{RabbitMqOptions.SectionName}:Host"]))
+        {
+            throw new InvalidOperationException("RabbitMq:Host não configurado.");
+        }
+
+        services.AddHostedService<NotificationConsumerService>();
+        services.AddQuartz(quartz =>
+        {
+            quartz.UseInMemoryStore();
+
+            var publishKey = new JobKey("publish-notifications");
+            quartz.AddJob<PublishNotificationsJob>(job => job.WithIdentity(publishKey));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(publishKey)
+                .WithIdentity("publish-notifications-trigger")
+                .StartNow()
+                .WithSimpleSchedule(schedule => schedule
+                    .WithInterval(TimeSpan.FromSeconds(Math.Max(1, options.PublishIntervalSeconds)))
+                    .RepeatForever()));
         });
         services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
 

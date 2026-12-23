@@ -2,6 +2,7 @@ using UptimeX.Application.Abstractions;
 using UptimeX.Application.Monitoring;
 using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
 using UptimeX.Application.Monitoring.Commands.RunCheck;
+using UptimeX.Application.Notifications;
 using UptimeX.Application.Monitoring.Commands.RunManualCheck;
 using UptimeX.Application.Monitoring.Queries.ListChecks;
 using UptimeX.Application.Tests.Fakes;
@@ -35,7 +36,7 @@ public sealed class MonitoringHandlerTests
     }
 
     private RunCheckHandler CheckHandler() =>
-        new(_endpoints, _health, _checks, new InMemoryIncidentRepository(), _probe, _unit, _time, _options);
+        new(_endpoints, _health, _checks, new InMemoryIncidentRepository(), new NotificationPlanner(new InMemoryNotificationRepository(new InMemoryUserRepository(), new InMemoryNotificationPreferenceRepository())), _probe, _unit, _time, _options);
 
     private static CheckWork Work(Endpoint endpoint, CheckOrigin origin = CheckOrigin.Automatic) =>
         new(endpoint.Id, endpoint.TenantId, Guid.NewGuid(), origin);

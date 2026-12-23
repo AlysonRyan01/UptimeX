@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using UptimeX.Application.Abstractions;
 using UptimeX.Application.Common;
 using UptimeX.Application.Incidents.Dtos;
+using UptimeX.Application.Notifications;
 using UptimeX.Domain.Common;
 using UptimeX.Domain.Entities;
 using UptimeX.Domain.Repositories;
@@ -38,6 +39,7 @@ public sealed class ResolveIncidentValidator : AbstractValidator<ResolveIncident
 public sealed class ResolveIncidentHandler(
     ResolveIncidentValidator validator,
     IIncidentRepository incidentRepository,
+    NotificationPlanner notificationPlanner,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -65,6 +67,8 @@ public sealed class ResolveIncidentHandler(
         {
             return Result.Failure<IncidentDto>(resolved.Error);
         }
+
+        await notificationPlanner.OnIncidentResolvedAsync(incident, now, cancellationToken);
 
         try
         {

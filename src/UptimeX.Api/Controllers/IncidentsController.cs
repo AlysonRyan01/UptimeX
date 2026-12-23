@@ -8,6 +8,8 @@ using UptimeX.Application.Incidents.Dtos;
 using UptimeX.Application.Incidents.Queries.GetAvailability;
 using UptimeX.Application.Incidents.Queries.GetIncident;
 using UptimeX.Application.Incidents.Queries.ListIncidents;
+using UptimeX.Application.Notifications.Dtos;
+using UptimeX.Application.Notifications.Queries.ListIncidentNotifications;
 
 namespace UptimeX.Api.Controllers;
 
@@ -19,7 +21,8 @@ public sealed class IncidentsController(
     GetIncidentHandler getIncidentHandler,
     ResolveIncidentHandler resolveIncidentHandler,
     UpdateIncidentDescriptionHandler updateIncidentDescriptionHandler,
-    GetOrganizationAvailabilityHandler organizationAvailabilityHandler) : ControllerBase
+    GetOrganizationAvailabilityHandler organizationAvailabilityHandler,
+    ListIncidentNotificationsHandler listIncidentNotificationsHandler) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IncidentPageDto), StatusCodes.Status200OK)]
@@ -99,6 +102,17 @@ public sealed class IncidentsController(
         var result = await updateIncidentDescriptionHandler.HandleAsync(
             new UpdateIncidentDescriptionCommand(id, request.Description),
             cancellationToken);
+
+        return result.ToActionResult(this);
+    }
+
+    [HttpGet("{id:guid}/notifications")]
+    [ProducesResponseType(typeof(NotificationListDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListNotifications(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await listIncidentNotificationsHandler.HandleAsync(id, cancellationToken);
 
         return result.ToActionResult(this);
     }

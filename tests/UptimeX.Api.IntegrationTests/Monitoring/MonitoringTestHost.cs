@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using UptimeX.Api.IntegrationTests.Infrastructure;
+using UptimeX.Api.IntegrationTests.Notifications;
 using UptimeX.Application.Abstractions;
 using UptimeX.Application.Monitoring;
 using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
@@ -81,7 +82,8 @@ public sealed class TargetServer : IAsyncDisposable
 
 public sealed class MonitoringWebApplicationFactory(
     string connectionString,
-    IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     public MutableTimeProvider Time { get; } = new();
 
@@ -115,6 +117,7 @@ public sealed class MonitoringWebApplicationFactory(
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
+            configureServices?.Invoke(services);
             services
                 .AddAuthentication(options =>
                 {
@@ -136,6 +139,8 @@ public sealed class MonitoringTestHost : IAsyncDisposable
 
     public MonitoringWebApplicationFactory Factory { get; private set; } = null!;
 
+    public FakeWhatsAppSender Sender { get; private set; } = null!;
+
     public TargetServer Target { get; private set; } = null!;
 
     public string ConnectionString { get; private set; } = string.Empty;
@@ -144,7 +149,9 @@ public sealed class MonitoringTestHost : IAsyncDisposable
 
     public static async Task<MonitoringTestHost> CreateAsync(
         DatabaseFixture fixture,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null,
+        RabbitMqFixture? rabbit = null,
+        Action<IServiceCollection>? extraServices = null)
     {
         var host = new MonitoringTestHost
         {
@@ -153,6 +160,14 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         };
 
         var merged = new Dictionary<string, string?> { ["Monitoring:AllowPrivateDestinations"] = "true" };
+        if (rabbit is not null)
+        {
+            foreach (var pair in rabbit.HostSettings())
+            {
+                merged[pair.Key] = pair.Value;
+            }
+        }
+
         if (settings is not null)
         {
             foreach (var pair in settings)
@@ -161,7 +176,16 @@ public sealed class MonitoringTestHost : IAsyncDisposable
             }
         }
 
-        host.Factory = new MonitoringWebApplicationFactory(host.ConnectionString, merged);
+        host.Sender = new FakeWhatsAppSender();
+        host.Factory = new MonitoringWebApplicationFactory(
+            host.ConnectionString,
+            merged,
+            services =>
+            {
+                services.RemoveAll<IWhatsAppSender>();
+                services.AddSingleton<IWhatsAppSender>(host.Sender);
+                extraServices?.Invoke(services);
+            });
         using var scope = host.Factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
         return host;
@@ -334,6 +358,117 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         command.Parameters.AddWithValue("started", startedAt);
         command.Parameters.AddWithValue("ended", (object?)endedAt ?? DBNull.Value);
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Cria um usuário (com WhatsApp) na organização, direto no banco.</summary>
+    public async Task<Guid> CreateUserAsync(Guid tenantId, string name, string whatsApp = "5511999990000")
+    {
+        await using (var connection = new NpgsqlConnection(ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var insert = new NpgsqlCommand(
+                "INSERT INTO organizations (id, name, created_at_utc, updated_at_utc) VALUES (@id, 'Org teste', now(), now()) ON CONFLICT (id) DO NOTHING",
+                connection);
+            insert.Parameters.AddWithValue("id", tenantId);
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = UptimeX.Domain.Entities.User.Register(
+            tenantId, name, $"{Guid.NewGuid():N}@exemplo.com", whatsApp, "hash", DateTimeOffset.UtcNow).Value;
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    public sealed record NotificationRow(Guid Id, Guid UserId, string Kind, string Status, int Attempts, string? FailureReason);
+
+    public async Task<IReadOnlyList<NotificationRow>> GetNotificationsAsync(Guid incidentId)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT id, user_id, kind, status, attempts, failure_reason FROM notifications WHERE incident_id = @id ORDER BY created_at_utc, kind",
+            connection);
+        command.Parameters.AddWithValue("id", incidentId);
+        await using var reader = await command.ExecuteReaderAsync();
+        var items = new List<NotificationRow>();
+        while (await reader.ReadAsync())
+        {
+            items.Add(new NotificationRow(
+                reader.GetGuid(0),
+                reader.GetGuid(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetInt32(4),
+                reader.IsDBNull(5) ? null : reader.GetString(5)));
+        }
+
+        return items;
+    }
+
+    public async Task<Guid> GetOpenIncidentIdAsync(Guid endpointId)
+    {
+        var incidents = await GetIncidentsAsync(endpointId);
+        return incidents.Last().Id;
+    }
+
+    /// <summary>Espera (até 30 s) uma condição que depende do trabalho assíncrono de publicação e entrega.</summary>
+    public static async Task<bool> WaitForAsync(Func<Task<bool>> condition, int timeoutSeconds = 30)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (await condition())
+            {
+                return true;
+            }
+
+            await Task.Delay(200);
+        }
+
+        return await condition();
+    }
+
+    /// <summary>Faz o endpoint falhar até abrir o incidente (3 falhas) e devolve o id do incidente.</summary>
+    public async Task<Guid> OpenIncidentAsync(HttpClient client, Guid endpointId)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Time.Advance(TimeSpan.FromSeconds(31));
+            await RunCycleAsync();
+        }
+
+        return await GetOpenIncidentIdAsync(endpointId);
+    }
+
+    /// <summary>
+    /// Sobe outra instância da API sobre o mesmo banco (reinício ou segunda réplica). Compartilha o remetente
+    /// falso para que as chamadas das duas instâncias sejam contadas juntas.
+    /// </summary>
+    public MonitoringWebApplicationFactory StartInstance(
+        IReadOnlyDictionary<string, string?> notificationSettings,
+        FakeWhatsAppSender? sender = null)
+    {
+        var settings = new Dictionary<string, string?> { ["Monitoring:AllowPrivateDestinations"] = "true" };
+        foreach (var pair in notificationSettings)
+        {
+            settings[pair.Key] = pair.Value;
+        }
+
+        var shared = sender ?? Sender;
+        var factory = new MonitoringWebApplicationFactory(
+            ConnectionString,
+            settings,
+            services =>
+            {
+                services.RemoveAll<IWhatsAppSender>();
+                services.AddSingleton<IWhatsAppSender>(shared);
+            });
+        factory.Time.Advance(Factory.Time.GetUtcNow() - DateTimeOffset.UtcNow);
+        _ = factory.Services;
+        return factory;
     }
 
     public async ValueTask DisposeAsync()

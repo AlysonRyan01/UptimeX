@@ -1,5 +1,6 @@
 using UptimeX.Application.Abstractions;
 using UptimeX.Application.Incidents.Commands.ResolveIncident;
+using UptimeX.Application.Notifications;
 using UptimeX.Application.Incidents.Commands.UpdateIncidentDescription;
 using UptimeX.Application.Tests.Fakes;
 using UptimeX.Domain.Common;
@@ -29,7 +30,7 @@ public sealed class ResolveIncidentHandlerTests
     }
 
     private ResolveIncidentHandler Resolve(Guid? tenant = null) =>
-        new(new ResolveIncidentValidator(), _incidents, new FakeCurrentUser(tenant ?? _tenant, _user), _unit, _time);
+        new(new ResolveIncidentValidator(), _incidents, new NotificationPlanner(new InMemoryNotificationRepository(new InMemoryUserRepository(), new InMemoryNotificationPreferenceRepository())), new FakeCurrentUser(tenant ?? _tenant, _user), _unit, _time);
 
     private UpdateIncidentDescriptionHandler Update() =>
         new(new UpdateIncidentDescriptionValidator(), _incidents, new FakeCurrentUser(_tenant, _user), _unit, _time);

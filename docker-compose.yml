@@ -46,11 +46,35 @@ services:
       Evolution__BaseUrl: http://evolution-api:8080
       Evolution__ApiKey: "${EVOLUTION_API_KEY:-}"
       Evolution__Instance: "${EVOLUTION_INSTANCE:-uptimex}"
+      # Notificações (feature 005): RabbitMQ transporta os avisos; defina RABBITMQ_PASSWORD fora de desenvolvimento.
+      Notifications__Enabled: "${NOTIFICATIONS_ENABLED:-true}"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: uptimex
+      RabbitMq__Password: "${RABBITMQ_PASSWORD:-uptimex}"
     ports:
       - "5080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    profiles: ["full"]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: uptimex-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: uptimex
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:-uptimex}"
+    ports:
+      - "15672:15672"
+    volumes:
+      - uptimex-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
     profiles: ["full"]
 
   frontend:
@@ -89,4 +113,5 @@ services:
 
 volumes:
   uptimex-postgres-data:
+  uptimex-rabbitmq-data:
   uptimex-evolution-instances:

@@ -95,6 +95,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddAuthInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddMonitoring(builder.Configuration, builder.Environment);
+builder.Services.AddNotifications(builder.Configuration, builder.Environment);
 builder.Services.AddUptimeXRateLimiting(builder.Configuration);
 if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
 {

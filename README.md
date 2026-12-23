@@ -46,3 +46,36 @@ Rotas: `GET /api/v1/incidents`, `/incidents/availability`, `/incidents/{id}`,
 `GET /endpoints/{id}/incidents` e `/endpoints/{id}/availability`.
 
 Detalhes: `specs/004-incidents/` (spec, plano, contrato e quickstart).
+
+## Notificações por WhatsApp (feature 005)
+
+Quando um incidente abre ou é resolvido, os usuários da organização recebem um aviso por WhatsApp.
+
+- **Quem recebe**: todos os usuários da organização, por padrão. Cada usuário pode desligar os
+  próprios avisos e silenciar endpoints específicos (página "Notificações" ou botão no endpoint).
+- **Abertura**: um aviso por usuário elegível, sem repetição enquanto o incidente seguir aberto.
+- **Resolução**: só para quem recebeu a abertura, e só em `ResolvedAutomatically` e
+  `ResolvedManually` (a mensagem cita quem resolveu e que há descrição, nunca o texto dela).
+  Reativar ou excluir o endpoint não gera aviso.
+- **Entrega**: o aviso é gravado na mesma transação do incidente (tabela `notifications`, que também é
+  o histórico), um job Quartz o publica no RabbitMQ e um consumidor envia pela Evolution API. Falha
+  temporária → novas tentativas com espera crescente por até **15 minutos**; depois, `Failed`.
+  Estados: `Pending`, `Sent`, `Failed`, `NotSent`. Falhas de envio nunca afetam verificações nem
+  incidentes. A entrega é *at-least-once*: uma queda do processo entre o envio e a gravação do
+  resultado pode repetir uma mensagem (janela de milissegundos).
+- **Privacidade**: as mensagens não trazem a URL do endpoint; logs e histórico não trazem número,
+  texto ou descrição.
+
+Configuração (variáveis de ambiente): `Notifications__Enabled` (obrigatório fora de Development),
+`RabbitMq__Host`, `RabbitMq__Port`, `RabbitMq__User`, `RabbitMq__Password`, `Evolution__*` (feature
+002). O `docker compose --profile full up` já sobe o serviço `rabbitmq` (painel em
+`http://localhost:15672`; defina `RABBITMQ_PASSWORD` fora de desenvolvimento). Sem a Evolution API
+configurada, os avisos terminam como `NotSent` (`provider_disabled`).
+
+> Antes de liberar a feature, valide a entrega real por WhatsApp (tarefa T066 da spec 002).
+
+Rotas: `GET`/`PUT /api/v1/notifications/preferences`,
+`PUT`/`DELETE /api/v1/notifications/preferences/muted-endpoints/{endpointId}` e
+`GET /api/v1/incidents/{id}/notifications`.
+
+Detalhes: `specs/005-notifications/` (spec, plano, contrato e quickstart).

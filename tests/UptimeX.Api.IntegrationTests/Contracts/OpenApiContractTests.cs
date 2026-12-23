@@ -85,6 +85,7 @@ public sealed class OpenApiContractTests(DatabaseFixture fixture)
                 !path.Name.StartsWith("/api/v1/auth/", StringComparison.Ordinal)
                 && !path.Name.EndsWith("/checks", StringComparison.Ordinal)
                 && !path.Name.Contains("/incidents", StringComparison.Ordinal)
+                && !path.Name.Contains("/notifications", StringComparison.Ordinal)
                 && !path.Name.EndsWith("/availability", StringComparison.Ordinal)));
 
         var endpointsGet = paths.GetProperty("/api/v1/endpoints").GetProperty("get");

@@ -1,6 +1,7 @@
 using UptimeX.Application.Abstractions;
 using UptimeX.Application.Monitoring;
 using UptimeX.Application.Monitoring.Commands.RunCheck;
+using UptimeX.Application.Notifications;
 using UptimeX.Application.Tests.Fakes;
 using UptimeX.Domain.Entities;
 using UptimeX.Domain.Enums;
@@ -19,6 +20,11 @@ public sealed class IncidentLifecycleHandlerTests
     private readonly FakeUnitOfWork _unit = new();
     private readonly FixedTimeProvider _time = new(Now);
     private readonly MonitoringOptions _options = new();
+    private readonly InMemoryUserRepository _users = new();
+    private readonly InMemoryNotificationPreferenceRepository _preferences = new();
+    private readonly InMemoryNotificationRepository _notifications;
+
+    public IncidentLifecycleHandlerTests() => _notifications = new(_users, _preferences);
 
     private static readonly ProbeOutcome Failing = new(null, null, 30, CheckFailureCategory.Timeout);
     private static readonly ProbeOutcome Healthy = new(200, 100, 105, null);
@@ -32,7 +38,7 @@ public sealed class IncidentLifecycleHandlerTests
     }
 
     private RunCheckHandler Handler() =>
-        new(_endpoints, _health, _checks, _incidents, _probe, _unit, _time, _options);
+        new(_endpoints, _health, _checks, _incidents, new NotificationPlanner(_notifications), _probe, _unit, _time, _options);
 
     private async Task CheckAsync(Endpoint endpoint, ProbeOutcome outcome, int minutesLater = 0)
     {

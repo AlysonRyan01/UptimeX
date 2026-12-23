@@ -2,6 +2,10 @@ import { http, HttpResponse } from 'msw';
 import type { AuthResult, AuthUser } from '../features/auth/api/authApi';
 import type { EndpointDto } from '../features/endpoints/api/endpointsApi';
 import type { IncidentDto } from '../features/incidents/api/incidentsApi';
+import type {
+  NotificationList,
+  NotificationPreferences
+} from '../features/notifications/api/notificationsApi';
 import type { GroupDto } from '../features/groups/api/groupsApi';
 
 export const sampleEndpoint: EndpointDto = {
@@ -67,6 +71,36 @@ export const sampleAvailability = {
   monitoredSeconds: 86400
 };
 
+export const samplePreferences: NotificationPreferences = {
+  incidentAlertsEnabled: true,
+  mutedEndpointIds: []
+};
+
+export const sampleNotificationList: NotificationList = {
+  items: [
+    {
+      id: '33333333-3333-4333-8333-333333333333',
+      kind: 'Open',
+      status: 'Sent',
+      recipientName: 'Ana Souza',
+      createdAt: '2026-12-22T10:06:00Z',
+      sentAt: '2026-12-22T10:06:05Z',
+      attempts: 1,
+      failureReason: null
+    },
+    {
+      id: '44444444-4444-4444-8444-444444444444',
+      kind: 'Open',
+      status: 'Failed',
+      recipientName: 'Bruno Lima',
+      createdAt: '2026-12-22T10:06:00Z',
+      sentAt: null,
+      attempts: 2,
+      failureReason: 'retry_window_expired'
+    }
+  ]
+};
+
 export function incidentPage(items: IncidentDto[], page = 1, pageSize = 20, totalCount = items.length) {
   return { items, page, pageSize, totalCount };
 }
@@ -130,6 +164,17 @@ export const handlers = [
     })
   ),
   http.get('*/api/v1/endpoints/:id/availability', () => HttpResponse.json(sampleAvailability)),
+  http.get('*/api/v1/notifications/preferences', () => HttpResponse.json(samplePreferences)),
+  http.put('*/api/v1/notifications/preferences', () => HttpResponse.json(samplePreferences)),
+  http.put(
+    '*/api/v1/notifications/preferences/muted-endpoints/:id',
+    () => new HttpResponse(null, { status: 204 })
+  ),
+  http.delete(
+    '*/api/v1/notifications/preferences/muted-endpoints/:id',
+    () => new HttpResponse(null, { status: 204 })
+  ),
+  http.get('*/api/v1/incidents/:id/notifications', () => HttpResponse.json(sampleNotificationList)),
   http.get('*/api/v1/incidents/availability', () => HttpResponse.json(sampleAvailability)),
   http.get('*/api/v1/endpoints/:id/incidents', () => HttpResponse.json(incidentPage([]))),
   http.get('*/api/v1/incidents', () =>

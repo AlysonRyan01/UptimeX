@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using UptimeX.Application.Abstractions;
+using UptimeX.Application.Notifications;
 using UptimeX.Domain.Entities;
 using UptimeX.Domain.Enums;
 using UptimeX.Domain.Repositories;
@@ -12,6 +13,7 @@ public sealed class RunCheckHandler(
     IEndpointHealthRepository healthRepository,
     ICheckResultRepository checkResultRepository,
     IIncidentRepository incidentRepository,
+    NotificationPlanner notificationPlanner,
     IEndpointProbe probe,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -192,6 +194,7 @@ public sealed class RunCheckHandler(
                 result.FailureMessage,
                 timeProvider.GetUtcNow());
             incidentRepository.Add(incident);
+            await notificationPlanner.OnIncidentOpenedAsync(incident, timeProvider.GetUtcNow(), cancellationToken);
             return new IncidentChange(incident.Id, incident.Status);
         }
 
@@ -200,6 +203,7 @@ public sealed class RunCheckHandler(
             var open = await incidentRepository.GetOpenByEndpointAsync(work.TenantId, work.EndpointId, cancellationToken);
             if (open is not null && open.ResolveAutomatically(result.StartedAtUtc).IsSuccess)
             {
+                await notificationPlanner.OnIncidentResolvedAsync(open, timeProvider.GetUtcNow(), cancellationToken);
                 return new IncidentChange(open.Id, open.Status);
             }
         }

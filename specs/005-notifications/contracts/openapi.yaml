@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: UptimeX API - Notificações (feature 005)
+  version: 1.0.0
+  description: Rotas adicionadas pela feature 005. Todas exigem autenticação e são filtradas pela organização do usuário.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /notifications/preferences:
+    get:
+      summary: Preferências de aviso do usuário autenticado
+      operationId: getNotificationPreferences
+      responses:
+        '200':
+          description: Preferências (padrão quando nunca alteradas - avisos ligados, nenhum endpoint silenciado).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      summary: Liga ou desliga os avisos de incidentes do usuário autenticado
+      operationId: updateNotificationPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePreferencesRequest' }
+      responses:
+        '200':
+          description: Preferências atualizadas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/preferences/muted-endpoints/{endpointId}:
+    put:
+      summary: Silencia os avisos de um endpoint (idempotente)
+      operationId: muteEndpoint
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+      responses:
+        '204': { description: Endpoint silenciado. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Reativa os avisos de um endpoint (idempotente)
+      operationId: unmuteEndpoint
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+      responses:
+        '204': { description: Endpoint não está mais silenciado. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /incidents/{id}/notifications:
+    get:
+      summary: Avisos enviados (ou tentados) para um incidente
+      operationId: listIncidentNotifications
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+      responses:
+        '200':
+          description: Avisos do incidente, do mais antigo para o mais novo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IncidentId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EndpointId:
+      name: endpointId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Unauthorized:
+      description: Não autenticado.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NotFound:
+      description: Recurso inexistente ou de outra organização (resposta idêntica).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ValidationError:
+      description: Dados inválidos; `errors` traz mensagens por campo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    NotificationKind:
+      type: string
+      enum: [Open, Resolution]
+    NotificationStatus:
+      type: string
+      enum: [Pending, Sent, Failed, NotSent]
+    UpdatePreferencesRequest:
+      type: object
+      required: [incidentAlertsEnabled]
+      properties:
+        incidentAlertsEnabled: { type: boolean }
+    NotificationPreferences:
+      type: object
+      required: [incidentAlertsEnabled, mutedEndpointIds]
+      properties:
+        incidentAlertsEnabled: { type: boolean }
+        mutedEndpointIds:
+          type: array
+          items: { type: string, format: uuid }
+    Notification:
+      type: object
+      required: [id, kind, status, recipientName, createdAt, attempts]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/NotificationKind' }
+        status: { $ref: '#/components/schemas/NotificationStatus' }
+        recipientName: { type: string, description: Nome do usuário; o número de WhatsApp nunca é exposto. }
+        createdAt: { type: string, format: date-time }
+        sentAt: { type: [string, 'null'], format: date-time }
+        attempts: { type: integer, minimum: 0 }
+        failureReason:
+          type: [string, 'null']
+          enum: [provider_unavailable, rejected_by_provider, retry_window_expired, provider_disabled, incident_closed_before_send, user_not_found, null]
+    NotificationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+    ProblemDetails:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }

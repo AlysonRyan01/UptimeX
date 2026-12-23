@@ -9,6 +9,7 @@ import pageStyles from '../../../styles/page.module.css';
 import { CheckHistory } from '../components/CheckHistory';
 import { EndpointIncidents } from '../../incidents/components/EndpointIncidents';
 import { AvailabilityCard } from '../../incidents/components/AvailabilityCard';
+import { MuteEndpointButton } from '../../notifications/components/MuteEndpointButton';
 import { EndpointActions } from '../components/EndpointActions';
 import { EndpointHealthCard } from '../components/EndpointHealthCard';
 import { EndpointStatusBadge } from '../components/EndpointStatusBadge';
@@ -103,6 +104,7 @@ export function EndpointDetailsPage() {
             disabled={!endpoint.isActive}
             onAccepted={startFastRefresh}
           />
+          <MuteEndpointButton endpointId={endpoint.id} />
           <EndpointActions endpoint={endpoint} />
         </div>
       </div>

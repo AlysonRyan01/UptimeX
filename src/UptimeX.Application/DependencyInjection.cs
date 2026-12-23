@@ -26,6 +26,11 @@ using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
 using UptimeX.Application.Monitoring.Commands.RunCheck;
 using UptimeX.Application.Monitoring.Commands.RunManualCheck;
 using UptimeX.Application.Monitoring.Queries.ListChecks;
+using UptimeX.Application.Notifications;
+using UptimeX.Application.Notifications.Commands.SetEndpointMuted;
+using UptimeX.Application.Notifications.Commands.UpdatePreferences;
+using UptimeX.Application.Notifications.Queries.GetPreferences;
+using UptimeX.Application.Notifications.Queries.ListIncidentNotifications;
 
 namespace UptimeX.Application;
 
@@ -80,6 +85,15 @@ public static class DependencyInjection
         services.AddScoped<ResolveIncidentHandler>();
         services.AddScoped<UpdateIncidentDescriptionValidator>();
         services.AddScoped<UpdateIncidentDescriptionHandler>();
+
+        services.AddScoped<NotificationPlanner>();
+        services.AddScoped<NotificationDelivery>();
+        services.AddScoped<NotificationPublisher>();
+        services.AddScoped<GetPreferencesHandler>();
+        services.AddScoped<UpdatePreferencesValidator>();
+        services.AddScoped<UpdatePreferencesHandler>();
+        services.AddScoped<SetEndpointMutedHandler>();
+        services.AddScoped<ListIncidentNotificationsHandler>();
 
         return services;
     }

@@ -11,6 +11,7 @@ import { EndpointFormPage } from '../features/endpoints/pages/EndpointFormPage';
 import { EndpointListPage } from '../features/endpoints/pages/EndpointListPage';
 import { GroupsPage } from '../features/groups/pages/GroupsPage';
 import { IncidentListPage } from '../features/incidents/pages/IncidentListPage';
+import { NotificationPreferencesPage } from '../features/notifications/pages/NotificationPreferencesPage';
 
 export function AppRoutes() {
   return (
@@ -29,6 +30,7 @@ export function AppRoutes() {
         <Route path="/endpoints/:id/edit" element={<EndpointEditPage />} />
         <Route path="/groups" element={<GroupsPage />} />
         <Route path="/incidents" element={<IncidentListPage />} />
+        <Route path="/notifications" element={<NotificationPreferencesPage />} />
       </Route>
       <Route
         path="*"
