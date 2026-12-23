@@ -8,7 +8,6 @@ using UptimeX.Api.IntegrationTests.Monitoring;
 
 namespace UptimeX.Api.IntegrationTests.Dashboard;
 
-/// <summary>Um navegador conectado ao hub, contando os avisos recebidos.</summary>
 public sealed class DashboardListener : IAsyncDisposable
 {
     private int _messages;
@@ -55,15 +54,12 @@ public sealed class DashboardListener : IAsyncDisposable
         connection.On("dashboardChanged", () => Interlocked.Increment(ref listener._messages));
         await connection.StartAsync();
 
-        // O grupo é registrado logo depois do handshake.
         await Task.Delay(300);
         return listener;
     }
 
-    /// <summary>Executa a ação e devolve quanto tempo o aviso levou para chegar.</summary>
     public async Task<TimeSpan> MeasureAsync(Func<Task> action)
     {
-        // Deixa passar avisos anteriores e a janela de agrupamento.
         await Task.Delay(2500);
         var before = Messages;
         var watch = Stopwatch.StartNew();
@@ -79,7 +75,6 @@ public sealed class DashboardListener : IAsyncDisposable
 
 internal static class DashboardSeed
 {
-    /// <summary>Insere verificações direto no banco, espaçadas de um segundo a partir de `newest` para trás.</summary>
     public static async Task ChecksAsync(
         string connectionString,
         Guid tenantId,

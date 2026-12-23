@@ -137,7 +137,6 @@ public sealed class NotificationDeliveryTests
     [Fact]
     public async Task OpeningSent_ThenIncidentAlreadyResolved_PlansTheResolutionForThatUser()
     {
-        // O consumidor viu o incidente aberto, enviou, e a resolução foi planejada antes da gravação do "enviado".
         var (notice, incident, user) = SeedOpening();
         var sender = new ResolveDuringSendSender(_kit.Sender, () => incident.ResolveAutomatically(NotificationTestKit.Now.AddMinutes(2)));
         var delivery = new UptimeX.Application.Notifications.NotificationDelivery(
@@ -189,7 +188,6 @@ public sealed class NotificationDeliveryTests
         _kit.Sender.Default = WhatsAppSendResult.Transient;
         var delivery = _kit.Delivery();
 
-        // Tentativa 9 em diante teria espera > 5 min; a janela de 15 min limita a última tentativa.
         var deadline = NotificationTestKit.Now.AddMinutes(15);
         for (var i = 0; i < 20 && notice.IsPending; i++)
         {
@@ -256,7 +254,7 @@ public sealed class NotificationDeliveryTests
 
         await _kit.Delivery().DeliverAsync(notice.Id);
 
-        Assert.True(true); // não lançou: outra instância já tratou o aviso
+        Assert.True(true);
     }
 
     private sealed class ResolveDuringSendSender(FakeWhatsAppSender inner, Action afterSend) : IWhatsAppSender

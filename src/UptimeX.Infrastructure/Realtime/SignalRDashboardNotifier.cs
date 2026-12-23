@@ -8,10 +8,6 @@ using UptimeX.Application.Abstractions;
 
 namespace UptimeX.Infrastructure.Realtime;
 
-/// <summary>
-/// Agrupa rajadas: o primeiro aviso sai na hora e depois no máximo um a cada 2 s por organização.
-/// Um aviso pendente nunca é descartado pelo agrupamento.
-/// </summary>
 public sealed class SignalRDashboardNotifier(
     IHubContext<DashboardHub> hub,
     IConfiguration configuration,
@@ -61,7 +57,6 @@ public sealed class SignalRDashboardNotifier(
         }
         catch (Exception exception)
         {
-            // O painel também consulta periodicamente; basta registrar.
             logger.LogWarning("DashboardNotifyFailed ({ExceptionType})", exception.GetType().Name);
         }
     }

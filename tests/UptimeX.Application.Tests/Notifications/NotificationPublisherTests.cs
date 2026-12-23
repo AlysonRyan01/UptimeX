@@ -48,7 +48,6 @@ public sealed class NotificationPublisherTests
         _kit.Notifications.PublishedAt[notice.Id] = NotificationTestKit.Now;
 
         _kit.Time.Now = NotificationTestKit.Now.AddMinutes(6);
-        // O fake mantém a marca fora da entidade; simulamos a regra do repositório com a idade da marca.
         var claimed = await _kit.Notifications.ClaimPublishableAsync(
             _kit.Time.Now, _kit.Time.Now - _kit.Settings.RepublishAfter, 10);
 

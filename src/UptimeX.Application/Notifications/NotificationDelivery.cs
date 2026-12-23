@@ -6,10 +6,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications;
 
-/// <summary>
-/// Processa um aviso retirado da fila: confere se ainda faz sentido, envia pelo WhatsApp e grava o resultado.
-/// Nunca lança por falha do provedor; o resultado vira estado do aviso.
-/// </summary>
 public sealed class NotificationDelivery(
     INotificationRepository notificationRepository,
     IIncidentRepository incidentRepository,
@@ -37,7 +33,6 @@ public sealed class NotificationDelivery(
         }
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {
-            // Outra instância já finalizou este aviso: não há nada a fazer.
             logger?.LogInformation("NotificationConflict notification {NotificationId}", notificationId);
         }
     }
@@ -132,7 +127,6 @@ public sealed class NotificationDelivery(
         var delay = TimeSpan.FromTicks(Math.Min(
             BaseBackoff.Ticks * (1L << Math.Min(notification.Attempts, 20)),
             settings.MaxBackoff.Ticks));
-        // A última tentativa acontece exatamente no fim da janela, para não estender o prazo de 15 minutos.
         delay = TimeSpan.FromTicks(Math.Min(delay.Ticks, (deadline - now).Ticks));
 
         notification.ScheduleRetry(now, delay);
@@ -156,10 +150,6 @@ public sealed class NotificationDelivery(
             reason);
     }
 
-    /// <summary>
-    /// Se o incidente foi resolvido enquanto a abertura estava sendo enviada, o planejamento da resolução
-    /// (que só considera aberturas já enviadas) não incluiu este usuário: planeja agora.
-    /// </summary>
     private async Task PlanLateResolutionAsync(Notification opening, CancellationToken cancellationToken)
     {
         var view = await incidentRepository.GetViewAsync(opening.TenantId, opening.IncidentId, cancellationToken);
@@ -175,7 +165,6 @@ public sealed class NotificationDelivery(
         }
         catch (UniqueConstraintViolationException)
         {
-            // O planejamento da resolução já tinha incluído este usuário.
         }
     }
 }

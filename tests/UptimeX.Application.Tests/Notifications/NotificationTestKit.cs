@@ -5,7 +5,6 @@ using UptimeX.Domain.Enums;
 
 namespace UptimeX.Application.Tests.Notifications;
 
-/// <summary>Cenário comum dos testes de aviso: organização com usuários, endpoint e incidente.</summary>
 public sealed class NotificationTestKit
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 22, 15, 0, 0, TimeSpan.Zero);

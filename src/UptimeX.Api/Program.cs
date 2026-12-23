@@ -17,7 +17,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((_, services, configuration) => configuration
     .MinimumLevel.Information()
-    // Os logs de requisição do ASP.NET trazem a query string, e o hub recebe o access token por ela.
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .ReadFrom.Services(services)
     .Enrich.FromLogContext()
@@ -116,7 +115,6 @@ builder.Services.AddUptimeXAuthentication(builder.Configuration, builder.Environ
 
 var app = builder.Build();
 
-// Opcional (desligado por padrão): aplica as migrations ao iniciar, usado pelo docker-compose.
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();

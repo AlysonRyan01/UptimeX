@@ -16,7 +16,6 @@ public sealed class DashboardIsolationTests(DatabaseFixture fixture)
         var tenantA = Guid.NewGuid();
         var tenantB = Guid.NewGuid();
         await using var listenerA = await DashboardListener.ConnectAsync(host.Factory, tenantA);
-        // O parâmetro tentando escolher outra organização é ignorado.
         await using var listenerB = await DashboardListener.ConnectAsync(host.Factory, tenantB, query: $"tenantId={tenantA}");
 
         await listenerA.MeasureAsync(async () =>

@@ -8,7 +8,6 @@ namespace UptimeX.Infrastructure.Notifications;
 
 public sealed record PasswordResetMessage(string WhatsAppNumber, string ResetLink);
 
-/// <summary>Fila em processo: enfileira e retorna imediatamente, sem canal de timing para o chamador.</summary>
 public sealed class PasswordResetQueue
 {
     private readonly Channel<PasswordResetMessage> _channel =
@@ -72,7 +71,6 @@ public sealed class PasswordResetDeliveryService(
             }
             catch (Exception exception)
             {
-                // Nunca registrar número, texto, link ou chave: apenas o tipo da falha e a tentativa.
                 logger.LogWarning(
                     "Falha ao entregar mensagem de recuperação de senha (tentativa {Attempt} de {Max}): {FailureType}.",
                     attempt,

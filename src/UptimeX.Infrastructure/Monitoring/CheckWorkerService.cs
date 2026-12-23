@@ -6,7 +6,6 @@ using UptimeX.Application.Monitoring.Commands.RunCheck;
 
 namespace UptimeX.Infrastructure.Monitoring;
 
-/// <summary>Pool de workers que consome a fila; falha de um item nunca derruba o worker.</summary>
 public sealed class CheckWorkerService(
     CheckWorkQueue queue,
     IServiceScopeFactory scopeFactory,
@@ -48,7 +47,6 @@ public sealed class CheckWorkerService(
         }
         catch (OperationCanceledException)
         {
-            // Encerramento normal.
         }
     }
 }

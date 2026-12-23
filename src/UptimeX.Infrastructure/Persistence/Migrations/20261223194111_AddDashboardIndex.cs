@@ -4,10 +4,8 @@
 
 namespace UptimeX.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class AddDashboardIndex : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateIndex(
@@ -18,7 +16,6 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                 .Annotation("Npgsql:IndexInclude", new[] { "endpoint_id", "response_time_ms" });
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropIndex(

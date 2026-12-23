@@ -14,7 +14,6 @@ const PERIODS = [
 ] as const;
 
 interface AvailabilityCardProps {
-  /** Sem `endpointId`, mostra a disponibilidade da organização. */
   endpointId?: string;
 }
 

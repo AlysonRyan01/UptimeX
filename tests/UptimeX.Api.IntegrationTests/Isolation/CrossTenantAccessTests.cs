@@ -87,7 +87,6 @@ public sealed class CrossTenantAccessTests : IDisposable
 
         Assert.All(results, pair => Assert.Equal(pair.Missing, pair.Foreign));
 
-        // O dono continua com o recurso intacto.
         var stillThere = await a.Client.GetAsync($"/api/v1/endpoints/{endpoint.Id}");
         Assert.Equal(HttpStatusCode.OK, stillThere.StatusCode);
         var fetched = await stillThere.ReadJsonAsync<EndpointDto>();

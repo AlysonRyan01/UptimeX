@@ -6,7 +6,6 @@ import { hubs } from '../../../test/fakeHub';
 import { dashboardKeys } from './useDashboard';
 import { CONNECTED_POLL_MS, DISCONNECTED_POLL_MS, useDashboardLive } from './useDashboardLive';
 
-/** Consulta lenta (3 s), para conferir que avisos seguidos não a cancelam. */
 function setup() {
   const fetches = { started: 0, finished: 0, aborted: 0 };
   const client = new QueryClient();

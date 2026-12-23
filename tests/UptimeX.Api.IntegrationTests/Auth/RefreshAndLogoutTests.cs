@@ -15,7 +15,6 @@ public sealed class RefreshAndLogoutTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    // Cliente sem cookie jar: o teste controla qual refresh token é enviado.
     private HttpClient NewClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 

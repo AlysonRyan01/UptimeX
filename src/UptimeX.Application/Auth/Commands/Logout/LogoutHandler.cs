@@ -5,7 +5,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Auth.Commands.Logout;
 
-/// <summary>Encerra apenas a sessão do refresh token apresentado; é idempotente.</summary>
 public sealed class LogoutHandler(
     ISessionRepository sessions,
     IUnitOfWork unitOfWork,
@@ -37,7 +36,6 @@ public sealed class LogoutHandler(
         }
         catch (ConcurrencyConflictException)
         {
-            // Outra requisição alterou a sessão; o objetivo (sessão encerrada) vale do mesmo jeito.
         }
 
         return Result.Success();

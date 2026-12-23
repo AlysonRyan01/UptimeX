@@ -73,7 +73,7 @@ public sealed class NotificationPerformanceTests(DatabaseFixture fixture, Rabbit
 
         using var scope = host.Factory.Services.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<UptimeX.Domain.Repositories.INotificationRepository>();
-        await repository.ClaimPublishableAsync(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(-5), 100); // aquece a conexão e o plano
+        await repository.ClaimPublishableAsync(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(-5), 100);
         var stopwatch = Stopwatch.StartNew();
         var claimed = await repository.ClaimPublishableAsync(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(-5), 100);
         stopwatch.Stop();

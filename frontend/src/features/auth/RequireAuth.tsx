@@ -9,7 +9,6 @@ function LoadingScreen() {
   );
 }
 
-/** Protege as rotas internas: sem sessão, redireciona para o login guardando o destino. */
 export function RequireAuth() {
   const { status } = useAuth();
   const location = useLocation();
@@ -25,7 +24,6 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** Rotas públicas (login, cadastro): quem já tem sessão vai para a área autenticada. */
 export function PublicOnly() {
   const { status } = useAuth();
 

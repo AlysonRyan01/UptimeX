@@ -5,7 +5,6 @@ namespace UptimeX.Api.Security;
 
 public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
 {
-    // O tenant vem exclusivamente do claim `tenant_id` emitido no login; não há fallback.
     public Guid TenantId =>
         ReadGuid("tenant_id")
         ?? throw new InvalidOperationException("O principal autenticado não possui um tenant válido.");

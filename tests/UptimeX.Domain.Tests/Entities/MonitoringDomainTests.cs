@@ -153,7 +153,7 @@ public sealed class MonitoringDomainTests
     public void ReleaseLease_OnlyForTheHolder()
     {
         var health = EndpointHealth.Create(EndpointId, Tenant);
-        health.ReleaseLease(Guid.NewGuid()); // sem trava: nada a fazer
+        health.ReleaseLease(Guid.NewGuid());
         Assert.Null(health.LeaseToken);
     }
 }

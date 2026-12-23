@@ -28,15 +28,10 @@ services:
       DevAuth__Enabled: "${DEVAUTH_ENABLED:-false}"
       Jwt__Issuer: uptimex
       Jwt__Audience: uptimex-api
-      # Defina JWT_KEY (>= 32 caracteres) no ambiente ou em um arquivo .env não versionado.
       Jwt__Key: "${JWT_KEY:-dev-only-signing-key-change-me-0123456789abcdef}"
-      # Atrás do nginx do frontend: o rate limit por IP precisa do IP real do cliente (X-Forwarded-For).
-      # Não exponha a porta 5080 diretamente fora de desenvolvimento, pois o cabeçalho passa a ser confiável.
       ForwardedHeaders__Enabled: "true"
       Database__MigrateOnStartup: "true"
       Frontend__BaseUrl: http://localhost:5173
-      # Monitoramento periódico (feature 003). Destinos internos ficam bloqueados por padrão (proteção SSRF);
-      # MONITORING_ALLOW_PRIVATE=true só deve ser usado em desenvolvimento, para monitorar serviços locais.
       Monitoring__FailureThreshold: "${MONITORING_FAILURE_THRESHOLD:-3}"
       Monitoring__RetentionDays: "${MONITORING_RETENTION_DAYS:-30}"
       Monitoring__MaxConcurrency: "${MONITORING_MAX_CONCURRENCY:-20}"
@@ -46,12 +41,10 @@ services:
       Evolution__BaseUrl: http://evolution-api:8080
       Evolution__ApiKey: "${EVOLUTION_API_KEY:-}"
       Evolution__Instance: "${EVOLUTION_INSTANCE:-uptimex}"
-      # Notificações (feature 005): RabbitMQ transporta os avisos; defina RABBITMQ_PASSWORD fora de desenvolvimento.
       Notifications__Enabled: "${NOTIFICATIONS_ENABLED:-true}"
       RabbitMq__Host: rabbitmq
       RabbitMq__User: uptimex
       RabbitMq__Password: "${RABBITMQ_PASSWORD:-uptimex}"
-      # Dashboard em tempo real (feature 006): backplane do SignalR entre instâncias.
       Redis__ConnectionString: redis:6379
     ports:
       - "5080:8080"
@@ -102,15 +95,11 @@ services:
       - api
     profiles: ["full"]
 
-  # Evolution API (WhatsApp). Use: docker compose --profile whatsapp up -d
-  # ATENÇÃO: variáveis de ambiente baseadas na documentação da série v2 da Evolution API e ainda
-  # NÃO validadas contra uma instância real; confirme na documentação oficial da versão fixada.
   evolution-api:
     image: evoapicloud/evolution-api:v2.3.7
     container_name: uptimex-evolution-api
     environment:
       SERVER_URL: http://evolution-api:8080
-      # Obrigatória ao usar o perfil whatsapp (defina EVOLUTION_API_KEY); vazia nos demais casos.
       AUTHENTICATION_API_KEY: "${EVOLUTION_API_KEY:-}"
       DATABASE_PROVIDER: postgresql
       DATABASE_CONNECTION_URI: postgresql://uptimex:uptimex@postgres:5432/uptimex?schema=evolution

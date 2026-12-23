@@ -15,7 +15,7 @@ public sealed class PeriodicCheckTests(DatabaseFixture fixture)
         var id = await host.CreateEndpointAsync(client, $"{host.Target.BaseUrl}/status/200");
 
         Assert.Equal(1, await host.RunCycleAsync());
-        Assert.Equal(0, await host.RunCycleAsync()); // ainda não venceu: sem duplicata
+        Assert.Equal(0, await host.RunCycleAsync());
 
         Assert.Equal(1, await host.CountChecksAsync(id));
         using var history = await host.GetChecksAsync(client, id);
@@ -71,7 +71,7 @@ public sealed class PeriodicCheckTests(DatabaseFixture fixture)
         var item = history.RootElement.GetProperty("items")[0];
         Assert.Equal(302, item.GetProperty("statusCode").GetInt32());
         Assert.False(item.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal(1, host.Target.Hits); // só a requisição original
+        Assert.Equal(1, host.Target.Hits);
     }
 
     [Fact]

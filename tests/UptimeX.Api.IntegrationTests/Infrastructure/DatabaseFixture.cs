@@ -46,8 +46,6 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return client;
     }
 
-
-    /// <summary>Cria um banco novo e migrado no mesmo container (isola testes que varrem todos os tenants).</summary>
     public async Task<string> CreateIsolatedDatabaseAsync()
     {
         var name = $"uptimex_{Guid.NewGuid():N}";

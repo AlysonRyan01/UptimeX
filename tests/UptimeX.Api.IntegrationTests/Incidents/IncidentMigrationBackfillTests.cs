@@ -55,7 +55,6 @@ public sealed class IncidentMigrationBackfillTests(DatabaseFixture fixture)
         Assert.Equal(0, await ScalarAsync(verify, $"SELECT count(*) FROM incidents WHERE endpoint_id IN ('{inactiveOnline}', '{deletedOffline}', '{onlineWithFailures}')"));
         Assert.Equal(2, await ScalarAsync(verify, "SELECT count(*) FROM incidents"));
 
-        // O incidente começa na última verificação registrada da sequência de falhas (melhor aproximação).
         Assert.Equal(1, await ScalarAsync(verify, $"SELECT count(*) FROM incidents WHERE endpoint_id = '{offlineActive}' AND started_at_utc <= now()"));
 
         Assert.Equal(1, await ScalarAsync(verify, $"SELECT count(*) FROM endpoint_pauses WHERE endpoint_id = '{offlineInactive}' AND ended_at_utc IS NULL"));

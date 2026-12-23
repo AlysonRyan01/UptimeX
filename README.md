@@ -133,4 +133,4 @@ As funcionalidades acima estão implementadas e rodam localmente. O que ainda fa
 [Alyson Ryan Ullirsch](https://github.com/AlysonRyan01). Distribuído sob a [licença MIT](LICENSE).
 
 O visual é adaptado do [Horizon UI](https://github.com/horizon-ui) (MIT); a fonte DM Sans usa a
-licença OFL.
+licença OFL. Os avisos completos estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

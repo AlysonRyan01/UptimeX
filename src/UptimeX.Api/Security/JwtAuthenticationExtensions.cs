@@ -26,7 +26,6 @@ public static class JwtAuthenticationExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
 
-        // Toda rota exige autenticação, salvo as marcadas explicitamente com [AllowAnonymous].
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -75,7 +74,6 @@ public static class JwtAuthenticationExtensions
 
                 options.Events = new JwtBearerEvents
                 {
-                    // WebSocket não envia Authorization: o token vem na query, aceito somente nos hubs.
                     OnMessageReceived = context =>
                     {
                         if (context.HttpContext.Request.Path.StartsWithSegments("/hubs")
@@ -94,8 +92,6 @@ public static class JwtAuthenticationExtensions
         return services;
     }
 
-    // O access token só vale enquanto a sessão estiver ativa e o usuário ativo (logout, reuso de
-    // refresh token e redefinição de senha têm efeito imediato).
     private static async Task ValidateSessionAsync(TokenValidatedContext context)
     {
         var principal = context.Principal;

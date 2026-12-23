@@ -6,7 +6,6 @@ namespace UptimeX.Api.IntegrationTests.Contracts;
 [Collection("api")]
 public sealed class MonitoringOpenApiContractTests(DatabaseFixture fixture)
 {
-    // Conforme specs/003-periodic-monitoring/contracts/openapi.yaml.
     private static readonly (string Path, string Method, string[] Codes)[] Operations =
     [
         ("/api/v1/endpoints/{id}/checks", "get", ["200", "400", "401", "404"]),

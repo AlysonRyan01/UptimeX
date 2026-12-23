@@ -5,7 +5,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Monitoring;
 
-/// <summary>Reivindica endpoints vencidos e os entrega à fila dos workers.</summary>
 public sealed class CheckDispatcher(
     IEndpointHealthRepository healthRepository,
     ICheckQueue queue,
@@ -14,11 +13,6 @@ public sealed class CheckDispatcher(
 {
     private static readonly TimeSpan CapacityPollInterval = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>
-    /// Uma passada do despachante. Se houver mais endpoints vencidos do que vagas na fila, continua
-    /// reivindicando conforme os workers liberam vagas, dentro de um orçamento menor que o intervalo
-    /// do job; o excedente fica para a próxima passada.
-    /// </summary>
     public async Task<int> DispatchAsync(CancellationToken cancellationToken = default)
     {
         var budget = TimeSpan.FromSeconds(Math.Max(0, options.DispatchIntervalSeconds - 1));
@@ -53,7 +47,6 @@ public sealed class CheckDispatcher(
                 }
             }
 
-            // Menos itens do que vagas: não há mais vencidos. Sem orçamento: encerra a passada.
             if (claimed.Count < free || clock.Elapsed >= budget)
             {
                 break;

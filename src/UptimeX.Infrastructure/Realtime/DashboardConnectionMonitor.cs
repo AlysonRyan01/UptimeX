@@ -7,7 +7,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Infrastructure.Realtime;
 
-/// <summary>Encerra as conexões locais cuja sessão foi revogada ou expirou (logout, redefinição de senha).</summary>
 public sealed class DashboardConnectionMonitor(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
@@ -21,7 +20,6 @@ public sealed class DashboardConnectionMonitor(
 
     public void Track(HubCallerContext context)
     {
-        // Só o esquema JWT tem sessão; os esquemas de desenvolvimento e de teste não têm o que revogar.
         if (Guid.TryParse(context.User?.FindFirst("sub")?.Value, out var userId)
             && Guid.TryParse(context.User?.FindFirst("sid")?.Value, out var sessionId))
         {

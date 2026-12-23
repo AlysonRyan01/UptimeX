@@ -22,7 +22,6 @@ describe('AppShell', () => {
   it('abre a gaveta pelo botão e fecha ao navegar ou pelo botão de fechar', async () => {
     const user = userEvent.setup();
     renderShell(['/groups']);
-    // Os botões da gaveta só aparecem em telas estreitas; o jsdom não avalia media queries.
     const open = await screen.findByLabelText('Abrir menu');
     expect(menu()).toHaveAttribute('data-open', 'false');
 

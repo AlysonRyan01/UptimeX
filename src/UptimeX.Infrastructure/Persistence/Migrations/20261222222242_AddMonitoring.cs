@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace UptimeX.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class AddMonitoring : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
@@ -78,7 +76,6 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                 column: "tenant_id");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

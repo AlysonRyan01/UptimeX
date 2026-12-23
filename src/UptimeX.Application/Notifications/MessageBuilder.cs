@@ -3,16 +3,11 @@ using System.Text;
 
 namespace UptimeX.Application.Notifications;
 
-/// <summary>
-/// Monta o texto simples dos avisos. Nunca inclui a URL do endpoint, credenciais ou o texto da descrição
-/// do incidente.
-/// </summary>
 public static class MessageBuilder
 {
     public const int MaxNameLength = 80;
     public const int MaxMessageLength = 600;
 
-    // O Brasil não tem horário de verão desde 2019; um deslocamento fixo evita depender do banco de fusos.
     private static readonly TimeSpan BrasiliaOffset = TimeSpan.FromHours(-3);
 
     public static string BuildOpening(string endpointName, DateTimeOffset startedAtUtc, string? failureMessage)
@@ -74,7 +69,6 @@ public static class MessageBuilder
     private static string FormatTime(DateTimeOffset utc) =>
         utc.ToOffset(BrasiliaOffset).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) + " (Brasília)";
 
-    /// <summary>Troca quebras de linha e tabulações por espaço e limita o tamanho do trecho variável.</summary>
     private static string Clean(string value, int maxLength)
     {
         var chars = value.Select(character => char.IsControl(character) ? ' ' : character).ToArray();

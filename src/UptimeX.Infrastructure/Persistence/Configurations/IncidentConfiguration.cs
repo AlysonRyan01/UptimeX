@@ -19,7 +19,6 @@ public sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
         builder.Property(incident => incident.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(incident => incident.EndpointId).HasColumnName("endpoint_id").IsRequired();
 
-        // Token de concorrência: dois encerramentos simultâneos do mesmo incidente não podem ter sucesso.
         builder.Property(incident => incident.Status)
             .HasColumnName("status")
             .HasConversion<string>()

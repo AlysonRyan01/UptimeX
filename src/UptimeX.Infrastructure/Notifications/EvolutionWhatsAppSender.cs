@@ -4,7 +4,6 @@ using UptimeX.Application.Abstractions;
 
 namespace UptimeX.Infrastructure.Notifications;
 
-/// <summary>Envio pela Evolution API. Classifica a falha e nunca registra número, texto ou chave.</summary>
 public sealed class EvolutionWhatsAppSender(
     EvolutionApiClient client,
     ILogger<EvolutionWhatsAppSender> logger) : IWhatsAppSender
@@ -29,7 +28,6 @@ public sealed class EvolutionWhatsAppSender(
         }
         catch (Exception exception)
         {
-            // Rede, DNS, tempo esgotado: tentar de novo.
             logger.LogWarning("WhatsAppSendFailed ({ExceptionType})", exception.GetType().Name);
             return WhatsAppSendResult.Transient;
         }
@@ -39,7 +37,6 @@ public sealed class EvolutionWhatsAppSender(
         status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)status >= 500;
 }
 
-/// <summary>Usado quando a Evolution API não está configurada (desenvolvimento): os avisos ficam "não enviados".</summary>
 public sealed class DisabledWhatsAppSender : IWhatsAppSender
 {
     public bool IsEnabled => false;

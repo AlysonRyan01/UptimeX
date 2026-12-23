@@ -22,10 +22,6 @@ internal static class RabbitMqConnection
         channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);
 }
 
-/// <summary>
-/// Publica o id do aviso numa fila durável, com confirmação do broker. A conexão é criada sob demanda e
-/// descartada em caso de erro, para que a próxima publicação reconecte.
-/// </summary>
 public sealed class RabbitMqNotificationQueue(IOptions<RabbitMqOptions> options) : INotificationQueue, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -89,7 +85,6 @@ public sealed class RabbitMqNotificationQueue(IOptions<RabbitMqOptions> options)
         }
         catch
         {
-            // Já estava quebrada: nada a limpar.
         }
         finally
         {

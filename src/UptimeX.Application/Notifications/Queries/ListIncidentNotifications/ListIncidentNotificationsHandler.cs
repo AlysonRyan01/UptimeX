@@ -5,7 +5,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications.Queries.ListIncidentNotifications;
 
-/// <summary>Avisos de um incidente. Incidente alheio ou inexistente → NotFound idêntico.</summary>
 public sealed class ListIncidentNotificationsHandler(
     IIncidentRepository incidentRepository,
     INotificationRepository notificationRepository,

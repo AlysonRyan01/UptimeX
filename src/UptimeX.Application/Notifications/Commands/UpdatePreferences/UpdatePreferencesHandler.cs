@@ -55,7 +55,6 @@ public sealed class UpdatePreferencesHandler(
         }
         catch (UniqueConstraintViolationException)
         {
-            // Duas gravações simultâneas da primeira preferência: a outra venceu; reaplica sobre a existente.
             return Result.Failure<NotificationPreferencesDto>(
                 Error.Conflict("preferences_conflict", "As preferências foram alteradas ao mesmo tempo. Tente novamente."));
         }

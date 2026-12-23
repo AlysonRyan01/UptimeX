@@ -7,7 +7,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Monitoring.Commands.RunCheck;
 
-/// <summary>Executa uma verificação, grava o resultado exatamente uma vez e atualiza o estado.</summary>
 public sealed class RunCheckHandler(
     IEndpointRepository endpointRepository,
     IEndpointHealthRepository healthRepository,
@@ -33,8 +32,6 @@ public sealed class RunCheckHandler(
         }
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {
-            // Outro encerramento (por exemplo, resolução manual) ganhou a corrida: a transação foi revertida.
-            // A trava expira sozinha e o endpoint é verificado de novo, já com o incidente encerrado.
             logger?.LogWarning("CheckDiscardedConflict endpoint {EndpointId}", work.EndpointId);
         }
         catch (Exception exception)
@@ -179,7 +176,6 @@ public sealed class RunCheckHandler(
 
     private readonly record struct IncidentChange(Guid IncidentId, IncidentStatus Status);
 
-    /// <summary>Abre ou encerra o incidente na mesma unidade de trabalho da verificação (R1).</summary>
     private async Task<IncidentChange?> ApplyIncidentAsync(
         CheckWork work,
         EndpointHealth health,
@@ -228,7 +224,6 @@ public sealed class RunCheckHandler(
         }
         catch (Exception)
         {
-            // Sem trava para liberar manualmente: ela expira sozinha e o endpoint é refeito.
         }
     }
 }

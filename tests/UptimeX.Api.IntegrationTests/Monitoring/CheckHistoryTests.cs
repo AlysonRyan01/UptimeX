@@ -49,7 +49,6 @@ public sealed class CheckHistoryTests(DatabaseFixture fixture)
         Assert.Equal(2, summary.GetProperty("successes").GetInt32());
         Assert.Equal(3, summary.GetProperty("failures").GetInt32());
         Assert.Equal(40.0, summary.GetProperty("successRate").GetDouble());
-        // média só das verificações com resposta: (100+300+50+50)/4
         Assert.Equal(125.0, summary.GetProperty("averageResponseTimeMs").GetDouble());
         var items = root.GetProperty("items");
         Assert.Equal("Timeout", items[0].GetProperty("failureCategory").GetString());
@@ -124,7 +123,7 @@ public sealed class CheckHistoryTests(DatabaseFixture fixture)
             await insert.ExecuteNonQueryAsync();
         }
 
-        await client.GetAsync($"/api/v1/endpoints/{id}/checks"); // aquecimento
+        await client.GetAsync($"/api/v1/endpoints/{id}/checks");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var response = await client.GetAsync($"/api/v1/endpoints/{id}/checks?result=failure&pageSize=50");
         watch.Stop();

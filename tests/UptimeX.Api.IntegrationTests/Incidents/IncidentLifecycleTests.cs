@@ -116,7 +116,6 @@ public sealed class IncidentLifecycleTests(DatabaseFixture fixture)
         await CyclesAsync(host, 2);
         Assert.Equal(1, await host.CountIncidentsAsync(id, "Open"));
 
-        // Segunda instância sobre o mesmo banco = serviço reiniciado.
         using var restarted = new MonitoringWebApplicationFactory(
             host.ConnectionString,
             new Dictionary<string, string?> { ["Monitoring:AllowPrivateDestinations"] = "true" });

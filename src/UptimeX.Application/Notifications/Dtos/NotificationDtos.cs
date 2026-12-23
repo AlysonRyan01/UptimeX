@@ -4,7 +4,6 @@ namespace UptimeX.Application.Notifications.Dtos;
 
 public sealed record NotificationPreferencesDto(bool IncidentAlertsEnabled, IReadOnlyList<Guid> MutedEndpointIds);
 
-/// <summary>Aviso de um incidente; nunca expõe o número de telefone do destinatário.</summary>
 public sealed record NotificationDto(
     Guid Id,
     string Kind,

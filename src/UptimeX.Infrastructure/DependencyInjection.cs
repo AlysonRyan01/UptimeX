@@ -149,7 +149,6 @@ public static class DependencyInjection
 
         return services;
     }
-    /// <summary>Notificações (feature 005): fila RabbitMQ, remetente de WhatsApp e, quando habilitado, publicador e consumidor.</summary>
     public static IServiceCollection AddNotifications(
         this IServiceCollection services,
         IConfiguration configuration,

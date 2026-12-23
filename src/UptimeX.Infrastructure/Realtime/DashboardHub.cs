@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace UptimeX.Infrastructure.Realtime;
 
-/// <summary>Canal somente servidor → cliente. Não expõe métodos: o grupo vem do token, nunca do cliente.</summary>
 [Authorize]
 public sealed class DashboardHub(DashboardConnectionMonitor monitor) : Hub
 {

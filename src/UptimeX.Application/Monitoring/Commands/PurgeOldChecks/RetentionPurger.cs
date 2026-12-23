@@ -3,7 +3,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
 
-/// <summary>Remove verificações mais antigas que a retenção, em lotes; nunca altera o estado dos endpoints.</summary>
 public sealed class RetentionPurger(
     ICheckResultRepository checkResultRepository,
     TimeProvider timeProvider,

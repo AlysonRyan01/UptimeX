@@ -7,7 +7,6 @@ namespace UptimeX.Api.IntegrationTests.Contracts;
 [Collection("api")]
 public sealed class AuthOpenApiContractTests(DatabaseFixture fixture)
 {
-    // Rota -> método -> códigos de resposta, conforme specs/002-authentication-and-tenancy/contracts/openapi.yaml.
     private static readonly (string Path, string Method, string[] Codes, bool Anonymous)[] Operations =
     [
         ("/api/v1/auth/register", "post", ["201", "400", "409", "429"], true),
@@ -46,7 +45,6 @@ public sealed class AuthOpenApiContractTests(DatabaseFixture fixture)
             }
             else
             {
-                // Herda a exigência global do esquema Bearer.
                 Assert.False(operation.TryGetProperty("security", out var inherited) && inherited.GetArrayLength() == 0);
             }
         }

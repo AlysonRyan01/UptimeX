@@ -1,6 +1,5 @@
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Preferência de avisos do usuário; sem linha, vale o padrão (avisos ligados).</summary>
 public sealed class NotificationPreference
 {
     private NotificationPreference()

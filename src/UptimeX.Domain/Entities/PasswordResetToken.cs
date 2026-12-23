@@ -34,11 +34,9 @@ public sealed class PasswordResetToken
             CreatedAtUtc = now
         };
 
-    /// <summary>Pendente = não consumido, não substituído e não expirado.</summary>
     public bool IsPending(DateTimeOffset now) =>
         ConsumedAtUtc is null && InvalidatedAtUtc is null && ExpiresAtUtc > now;
 
-    /// <summary>Uso único: só um token pendente pode ser consumido; os demais estados falham sem alterar nada.</summary>
     public Result Consume(DateTimeOffset now)
     {
         if (!IsPending(now))
@@ -50,7 +48,6 @@ public sealed class PasswordResetToken
         return Result.Success();
     }
 
-    /// <summary>Marca como substituído por uma nova solicitação. Idempotente e ignora tokens já consumidos.</summary>
     public void Invalidate(DateTimeOffset now)
     {
         if (ConsumedAtUtc is null)

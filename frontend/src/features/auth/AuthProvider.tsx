@@ -18,13 +18,11 @@ interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   signIn: (result: AuthResult) => void;
-  /** Encerra a sessão no servidor (best effort) e limpa o estado local. */
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/** Em desenvolvimento, `VITE_DEV_AUTH=true` dispensa o login e usa os cabeçalhos X-Dev-*. */
 const devAuthEnabled = import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH === 'true';
 
 const devUser: AuthUser = {
@@ -37,7 +35,6 @@ const devUser: AuthUser = {
 
 interface AuthProviderProps {
   children: ReactNode;
-  /** Sessão inicial: resultado (autenticado), `null` (anônimo) ou ausente (restaura via refresh). */
   initialSession?: AuthResult | null;
 }
 
@@ -49,7 +46,6 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
     }
 
     if (initialSession) {
-      // O token precisa estar disponível antes das primeiras requisições dos filhos.
       setAuthToken(initialSession.accessToken);
       return { status: 'authenticated', user: initialSession.user };
     }
@@ -66,7 +62,6 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
 
   const clearSession = useCallback(() => {
     setAuthToken(null);
-    // Evita que dados da sessão anterior apareçam para outro usuário.
     queryClient.clear();
     setState({ status: 'anonymous', user: null });
   }, [queryClient]);
@@ -75,13 +70,11 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
     try {
       await authApi.logout();
     } catch {
-      // Mesmo sem conseguir avisar o servidor, a sessão local é encerrada.
     }
 
     clearSession();
   }, [clearSession]);
 
-  // Renovação transparente usada pelo cliente HTTP ao receber 401.
   useEffect(() => {
     if (devAuthEnabled) {
       return;
@@ -103,7 +96,6 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
     return () => setAuthHandlers(null);
   }, [signIn, clearSession]);
 
-  // Restauração silenciosa da sessão ao carregar a página.
   useEffect(() => {
     if (state.status !== 'loading') {
       return;

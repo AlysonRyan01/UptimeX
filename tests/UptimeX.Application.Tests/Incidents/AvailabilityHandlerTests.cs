@@ -94,9 +94,9 @@ public sealed class AvailabilityHandlerTests
     [Fact]
     public async Task Organization_IsSimpleMean_WithSummedIncidentsAndDowntime()
     {
-        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 36000, 3600, 1));   // 90
-        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 18000, 3600, 2));   // 80
-        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 0, 0, 0));          // sem tempo monitorado
+        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 36000, 3600, 1));
+        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 18000, 3600, 2));
+        _incidents.AvailabilityRows.Add(new EndpointAvailabilityRow(Guid.NewGuid(), 0, 0, 0));
 
         var result = await ForOrganization().HandleAsync(new(null, null, null));
 

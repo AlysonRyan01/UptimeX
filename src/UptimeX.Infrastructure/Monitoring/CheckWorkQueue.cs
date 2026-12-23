@@ -3,7 +3,6 @@ using UptimeX.Application.Abstractions;
 
 namespace UptimeX.Infrastructure.Monitoring;
 
-/// <summary>Fila limitada em processo; as vagas contam itens enfileirados e em execução.</summary>
 public sealed class CheckWorkQueue(int capacity) : ICheckQueue
 {
     private readonly Channel<CheckWork> _channel = Channel.CreateBounded<CheckWork>(
@@ -37,6 +36,5 @@ public sealed class CheckWorkQueue(int capacity) : ICheckQueue
         return false;
     }
 
-    /// <summary>Chamado pelo worker ao terminar um item.</summary>
     public void Complete() => Interlocked.Decrement(ref _outstanding);
 }

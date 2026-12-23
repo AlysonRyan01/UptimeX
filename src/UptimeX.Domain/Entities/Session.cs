@@ -26,7 +26,6 @@ public sealed class Session
 
     public IReadOnlyCollection<RefreshToken> RefreshTokens => _refreshTokens;
 
-    /// <summary>Inicia uma sessão (um login em um dispositivo) com o primeiro refresh token.</summary>
     public static Session Start(Guid userId, string refreshTokenHash, DateTimeOffset now, TimeSpan lifetime)
     {
         var session = new Session
@@ -40,17 +39,12 @@ public sealed class Session
         return session;
     }
 
-    /// <summary>Revoga a sessão. Idempotente: revogar uma sessão já revogada mantém a data original.</summary>
     public Result Revoke(DateTimeOffset now)
     {
         RevokedAtUtc ??= now;
         return Result.Success();
     }
 
-    /// <summary>
-    /// Rotaciona o refresh token apresentado. Em reuso fora da tolerância a sessão é revogada
-    /// (efeito intencional que o chamador deve persistir mesmo com o resultado em falha).
-    /// </summary>
     public Result<RefreshToken> Rotate(
         RefreshToken presented,
         string newTokenHash,

@@ -5,15 +5,10 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications;
 
-/// <summary>
-/// Decide quem será avisado e grava as linhas de aviso na mesma unidade de trabalho do incidente.
-/// Não envia nada: o envio é feito depois, pela fila.
-/// </summary>
 public sealed class NotificationPlanner(
     INotificationRepository notificationRepository,
     ILogger<NotificationPlanner>? logger = null)
 {
-    /// <summary>Um aviso de abertura para cada usuário elegível (avisos ligados e endpoint não silenciado).</summary>
     public async Task<int> OnIncidentOpenedAsync(
         Incident incident,
         DateTimeOffset now,
@@ -38,9 +33,6 @@ public sealed class NotificationPlanner(
         return recipients.Count;
     }
 
-    /// <summary>
-    /// Aviso de resolução apenas para quem recebeu a abertura. Reativação e exclusão do endpoint não avisam.
-    /// </summary>
     public async Task<int> OnIncidentResolvedAsync(
         Incident incident,
         DateTimeOffset now,
@@ -70,7 +62,6 @@ public sealed class NotificationPlanner(
         return recipients.Count;
     }
 
-    /// <summary>Aviso de resolução para um único usuário (abertura enviada depois de o incidente já ter fechado).</summary>
     public void PlanResolutionFor(Incident incident, Guid userId, DateTimeOffset now)
     {
         if (!NotifiesOnResolution(incident))

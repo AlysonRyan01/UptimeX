@@ -84,7 +84,6 @@ public sealed class IncidentRepository(AppDbContext dbContext) : IIncidentReposi
         IReadOnlyList<Incident> incidents,
         CancellationToken cancellationToken)
     {
-        // O nome do endpoint vem sem filtro de exclusão: o histórico de endpoints excluídos é preservado.
         var endpointIds = incidents.Select(incident => incident.EndpointId).Distinct().ToList();
         var endpoints = await dbContext.Endpoints
             .AsNoTracking()

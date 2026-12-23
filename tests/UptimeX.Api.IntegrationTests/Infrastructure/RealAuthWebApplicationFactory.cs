@@ -9,7 +9,6 @@ namespace UptimeX.Api.IntegrationTests.Infrastructure;
 
 public sealed record CapturedPasswordResetMessage(string WhatsAppNumber, string ResetLink);
 
-/// <summary>Coletor em memória que substitui o envio por WhatsApp nos testes.</summary>
 public sealed class CapturingPasswordResetNotifier : IPasswordResetNotifier
 {
     private readonly List<CapturedPasswordResetMessage> _messages = [];
@@ -34,7 +33,6 @@ public sealed class CapturingPasswordResetNotifier : IPasswordResetNotifier
         }
     }
 
-    /// <summary>Extrai o token do fragmento `#token=` do último link enviado ao número.</summary>
     public string? LastTokenFor(string whatsAppNumber)
     {
         var message = Messages.LastOrDefault(item => item.WhatsAppNumber == whatsAppNumber);
@@ -53,7 +51,6 @@ public sealed class MutableTimeProvider : TimeProvider
     public void Advance(TimeSpan amount) => _offset += amount;
 }
 
-/// <summary>Fábrica com JWT real (sem o TestAuthHandler), notificador capturado e relógio ajustável.</summary>
 public sealed class RealAuthWebApplicationFactory(
     string connectionString,
     IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>

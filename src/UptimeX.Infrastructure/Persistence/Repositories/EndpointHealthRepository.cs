@@ -8,7 +8,6 @@ namespace UptimeX.Infrastructure.Persistence.Repositories;
 
 public sealed class EndpointHealthRepository(AppDbContext dbContext) : IEndpointHealthRepository
 {
-    // Uma única instrução atômica: seleciona vencidos com SKIP LOCKED e grava a trava + o início agendado.
     private const string ClaimDueSql = """
         WITH due AS (
             SELECT e.id, e.tenant_id, e.timeout_seconds

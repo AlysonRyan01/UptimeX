@@ -62,7 +62,6 @@ public sealed class ReliabilityTests(DatabaseFixture fixture, RabbitMqFixture ra
     [Fact]
     public async Task PendingNoticesSurviveARestart_AndAreDeliveredOnce()
     {
-        // A primeira instância não tem o pipeline ligado: os avisos ficam pendentes no banco.
         await using var host = await MonitoringTestHost.CreateAsync(fixture);
         var tenant = Guid.NewGuid();
         var incident = await OpenWithOneUserAsync(host, tenant);

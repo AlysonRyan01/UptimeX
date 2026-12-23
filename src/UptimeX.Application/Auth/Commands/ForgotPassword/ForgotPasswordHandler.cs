@@ -8,10 +8,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Auth.Commands.ForgotPassword;
 
-/// <summary>
-/// Resposta sempre igual (sucesso), exista ou não a conta e dê certo ou não a entrega,
-/// para não revelar quais e-mails estão cadastrados.
-/// </summary>
 public sealed class ForgotPasswordHandler(
     ForgotPasswordValidator validator,
     IUserRepository users,
@@ -65,7 +61,6 @@ public sealed class ForgotPasswordHandler(
 
         logger?.LogInformation("Recuperação de senha solicitada (usuário {UserId}).", user.Id);
 
-        // O token vai no fragmento da URL (#token=): servidores e proxies nunca o recebem.
         var baseUrl = authOptions.FrontendBaseUrl.TrimEnd('/');
         notifier.Enqueue(user.WhatsAppNumber, $"{baseUrl}/redefinir-senha#token={token}");
         return Result.Success();

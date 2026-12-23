@@ -18,7 +18,6 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.Property(notification => notification.UserId).HasColumnName("user_id").IsRequired();
         builder.Property(notification => notification.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(20).IsRequired();
 
-        // Tokens de concorrência: duas instâncias não finalizam (nem reagendam) o mesmo aviso.
         builder.Property(notification => notification.Status)
             .HasColumnName("status")
             .HasConversion<string>()

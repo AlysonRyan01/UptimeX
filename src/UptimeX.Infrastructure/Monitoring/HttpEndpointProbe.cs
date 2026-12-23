@@ -18,10 +18,6 @@ public sealed class BlockedDestinationException : Exception
     }
 }
 
-/// <summary>
-/// Executa a requisição de verificação sem seguir redirecionamentos, sem proxy e sem ler o corpo.
-/// A proteção contra destinos internos é aplicada no endereço realmente conectado.
-/// </summary>
 public sealed class HttpEndpointProbe : IEndpointProbe, IDisposable
 {
     private readonly HttpClient _client;

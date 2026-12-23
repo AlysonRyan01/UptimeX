@@ -28,7 +28,6 @@ function expiresWithin(token: string, seconds: number): boolean {
   }
 }
 
-/** Access token para conexões fora do `fetch` (hub em tempo real), renovado antes se estiver vencendo. */
 export async function getFreshAuthToken(): Promise<string> {
   if (authToken && expiresWithin(authToken, 30)) {
     await refreshOnce();
@@ -38,9 +37,7 @@ export async function getFreshAuthToken(): Promise<string> {
 }
 
 interface AuthHandlers {
-  /** Tenta renovar a sessão; resolve `true` quando um novo access token já foi aplicado. */
   refresh: () => Promise<boolean>;
-  /** Chamado quando a sessão não pôde ser renovada. */
   onUnauthorized: () => void;
 }
 
@@ -54,7 +51,6 @@ export function setAuthHandlers(handlers: AuthHandlers | null): void {
 
 const AUTH_PATH_PREFIX = '/api/v1/auth/';
 
-/** Uma única renovação em andamento, compartilhada por todas as requisições que receberam 401. */
 function refreshOnce(): Promise<boolean> {
   if (!authHandlers) {
     return Promise.resolve(false);
@@ -160,7 +156,6 @@ async function request<T>(
 ): Promise<T> {
   let response = await send(method, path, body, signal);
 
-  // Rotas /auth/* tratam o 401 por conta própria (credenciais inválidas, refresh recusado).
   if (response.status === 401 && authHandlers && !path.startsWith(AUTH_PATH_PREFIX)) {
     if (await refreshOnce()) {
       response = await send(method, path, body, signal);

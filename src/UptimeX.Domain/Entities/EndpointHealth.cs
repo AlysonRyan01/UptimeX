@@ -2,7 +2,6 @@ using UptimeX.Domain.Enums;
 
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Estado atual e controle de execução de um endpoint (uma linha por endpoint).</summary>
 public sealed class EndpointHealth
 {
     private EndpointHealth()
@@ -13,7 +12,6 @@ public sealed class EndpointHealth
 
     public Guid TenantId { get; private set; }
 
-    /// <summary>Armazenado: Waiting, Online ou Offline.</summary>
     public EndpointHealthState State { get; private set; }
 
     public int ConsecutiveFailures { get; private set; }
@@ -32,7 +30,6 @@ public sealed class EndpointHealth
 
     public DateTimeOffset? LastScheduledStartedAtUtc { get; private set; }
 
-    /// <summary>Momento da primeira falha da sequência atual de falhas consecutivas (início do incidente).</summary>
     public DateTimeOffset? FailureStreakStartedAtUtc { get; private set; }
 
     public DateTimeOffset? LeaseUntilUtc { get; private set; }
@@ -47,7 +44,6 @@ public sealed class EndpointHealth
             State = EndpointHealthState.Waiting
         };
 
-    /// <summary>Aplica o resultado de uma verificação; `threshold` vem da configuração da plataforma.</summary>
     public void RecordResult(CheckResult result, int threshold)
     {
         LastCheckStartedAtUtc = result.StartedAtUtc;
@@ -78,7 +74,6 @@ public sealed class EndpointHealth
         ChangeState(next, result.StartedAtUtc);
     }
 
-    /// <summary>Reativação: volta a Aguardando, zera falhas e agenda nova verificação imediata.</summary>
     public void Reset(DateTimeOffset now)
     {
         ConsecutiveFailures = 0;
@@ -87,7 +82,6 @@ public sealed class EndpointHealth
         ChangeState(EndpointHealthState.Waiting, now);
     }
 
-    /// <summary>Libera a trava somente se ainda pertencer a quem a detinha.</summary>
     public void ReleaseLease(Guid? token)
     {
         if (token is not null && LeaseToken != token)

@@ -26,7 +26,6 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .HasColumnType("timestamptz")
             .IsRequired();
 
-        // Token de concorrência: duas renovações simultâneas do mesmo token não podem ter sucesso.
         builder.Property(token => token.UsedAtUtc)
             .HasColumnName("used_at_utc")
             .HasColumnType("timestamptz")

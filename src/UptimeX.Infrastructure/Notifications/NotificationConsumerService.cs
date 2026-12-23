@@ -9,7 +9,6 @@ using UptimeX.Application.Notifications;
 
 namespace UptimeX.Infrastructure.Notifications;
 
-/// <summary>Consome a fila e entrega cada aviso. Reconecta sozinho quando o broker cai; nunca derruba o host.</summary>
 public sealed class NotificationConsumerService(
     IServiceScopeFactory scopeFactory,
     IOptions<RabbitMqOptions> options,
@@ -87,11 +86,9 @@ public sealed class NotificationConsumerService(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // Encerrando: a mensagem volta para a fila quando o canal fecha sem confirmação.
         }
         catch (Exception exception)
         {
-            // O aviso continua pendente no banco e é republicado pelo job depois do prazo de republicação.
             logger.LogWarning("NotificationDeliveryError ({ExceptionType})", exception.GetType().Name);
             if (!acknowledged)
             {
@@ -101,7 +98,6 @@ public sealed class NotificationConsumerService(
                 }
                 catch
                 {
-                    // Canal já fechado.
                 }
             }
         }

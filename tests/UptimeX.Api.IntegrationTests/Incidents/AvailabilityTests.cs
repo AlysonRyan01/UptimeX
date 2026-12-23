@@ -8,7 +8,6 @@ namespace UptimeX.Api.IntegrationTests.Incidents;
 [Collection("api")]
 public sealed class AvailabilityTests(DatabaseFixture fixture)
 {
-    // Período fixo no passado: [T0, T0 + 10h]; "agora" nunca entra na conta.
     private static readonly DateTimeOffset To = DateTimeOffset.UtcNow.AddHours(-2);
     private static readonly DateTimeOffset T0 = To.AddHours(-10);
 
@@ -66,7 +65,6 @@ public sealed class AvailabilityTests(DatabaseFixture fixture)
 
         var body = await AvailabilityAsync(client, $"/api/v1/endpoints/{id}/availability");
 
-        // monitorado = 10h - 2h = 8h; indisponível = 2h - 1h (dentro da pausa) = 1h → 87,5%.
         AssertPercent(body, 87.5, 1, 3600);
         Assert.InRange(body.GetProperty("monitoredSeconds").GetInt64(), 8 * 3600 - 2, 8 * 3600 + 2);
     }
@@ -95,8 +93,8 @@ public sealed class AvailabilityTests(DatabaseFixture fixture)
         await using var host = await MonitoringTestHost.CreateAsync(fixture);
         var tenant = Guid.NewGuid();
         var client = host.ClientFor(tenant);
-        var full = await OldEndpointAsync(host, client);                       // 10h monitorado, 1h fora → 90
-        var half = await OldEndpointAsync(host, client, T0.AddHours(5));       // 5h monitorado, 1h fora → 80
+        var full = await OldEndpointAsync(host, client);
+        var half = await OldEndpointAsync(host, client, T0.AddHours(5));
         var deleted = await OldEndpointAsync(host, client);
         await host.SeedIncidentAsync(tenant, full, T0.AddHours(1), T0.AddHours(2));
         await host.SeedIncidentAsync(tenant, half, T0.AddHours(6), T0.AddHours(7));
@@ -105,7 +103,7 @@ public sealed class AvailabilityTests(DatabaseFixture fixture)
 
         var body = await AvailabilityAsync(client, "/api/v1/incidents/availability");
 
-        AssertPercent(body, 85, 2, 7200); // média simples (a ponderada daria 86,67)
+        AssertPercent(body, 85, 2, 7200);
         Assert.Equal(2, body.GetProperty("endpointsConsidered").GetInt32());
     }
 
