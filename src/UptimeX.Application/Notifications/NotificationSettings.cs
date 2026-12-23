@@ -1,6 +1,5 @@
 namespace UptimeX.Application.Notifications;
 
-/// <summary>Parâmetros de entrega: janela de tentativas, teto da espera e idade para republicar.</summary>
 public sealed record NotificationSettings(
     TimeSpan RetryWindow,
     TimeSpan MaxBackoff,

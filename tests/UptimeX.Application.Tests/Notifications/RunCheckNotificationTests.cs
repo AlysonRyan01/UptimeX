@@ -92,7 +92,6 @@ public sealed class RunCheckNotificationTests
 
         await CheckAsync(endpoint, Failing);
 
-        // A transação seria revertida; o fake não desfaz, mas o handler não deve ter lançado nem repetido o planejamento.
         Assert.Single(_kit.Notifications.All);
     }
 

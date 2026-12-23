@@ -49,7 +49,6 @@ public sealed class ResetPasswordHandler(
             other.Invalidate(now);
         }
 
-        // Todas as sessões do usuário caem juntas com a troca de senha (mesma unidade de trabalho).
         await sessions.RevokeAllForUserAsync(user.Id, now, cancellationToken);
 
         try
@@ -58,7 +57,6 @@ public sealed class ResetPasswordHandler(
         }
         catch (ConcurrencyConflictException)
         {
-            // Outra requisição consumiu o mesmo token primeiro.
             return Result.Failure(InvalidToken);
         }
 

@@ -2,7 +2,6 @@ using UptimeX.Domain.Common;
 
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Período em que um endpoint ficou desativado; serve para descontar o tempo pausado da disponibilidade.</summary>
 public sealed class EndpointPause
 {
     private EndpointPause()

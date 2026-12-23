@@ -3,7 +3,6 @@ import { useNotificationPreferences, useSetEndpointMuted } from '../hooks/useNot
 
 interface MuteEndpointButtonProps {
   endpointId: string;
-  /** Rótulos curtos (lista) ou completos (detalhes do endpoint). */
   compact?: boolean;
 }
 

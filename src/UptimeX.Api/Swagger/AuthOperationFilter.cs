@@ -4,10 +4,6 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace UptimeX.Api.Swagger;
 
-/// <summary>
-/// Rotas marcadas com [AllowAnonymous] não exigem Bearer (`security: []`) e as que emitem o refresh
-/// token documentam o cookie <c>uptimex_rt</c> no cabeçalho Set-Cookie.
-/// </summary>
 public sealed class AuthOperationFilter : IOperationFilter
 {
     private static readonly HashSet<string> CookieRoutes =

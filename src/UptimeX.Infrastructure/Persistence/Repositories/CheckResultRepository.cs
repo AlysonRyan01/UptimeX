@@ -20,7 +20,6 @@ public sealed class CheckResultRepository(AppDbContext dbContext) : ICheckResult
             .Where(result => result.TenantId == tenantId
                 && result.StartedAtUtc >= from
                 && result.StartedAtUtc <= to
-                // O filtro global de Endpoints já remove os excluídos.
                 && dbContext.Endpoints.Any(endpoint => endpoint.Id == result.EndpointId && endpoint.TenantId == tenantId))
             .AverageAsync(result => (double?)result.ResponseTimeMs, cancellationToken);
 

@@ -45,7 +45,6 @@ internal static class AvailabilityMath
         return Math.Round(Math.Clamp(value, 0d, 100d), 2, MidpointRounding.AwayFromZero);
     }
 
-    /// <summary>Média simples dos endpoints com tempo monitorado; nulo quando não há nenhum.</summary>
     public static double? OrganizationPercent(IEnumerable<EndpointAvailabilityRow> rows)
     {
         var considered = rows.Where(row => row.MonitoredSeconds > 0).ToList();

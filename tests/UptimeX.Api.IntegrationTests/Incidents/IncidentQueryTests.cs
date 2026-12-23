@@ -83,7 +83,6 @@ public sealed class IncidentQueryTests(DatabaseFixture fixture)
             Assert.Equal(new[] { closedB.ToString() }, Ids(period));
         }
 
-        // Um incidente que começou antes do período e continua aberto tem interseção com ele.
         var wideFrom = Uri.EscapeDataString(Now.AddHours(-1).ToString("o"));
         using (var overlap = await GetJsonAsync(client, $"/api/v1/incidents?from={wideFrom}"))
         {
@@ -127,7 +126,6 @@ public sealed class IncidentQueryTests(DatabaseFixture fixture)
         {
         }
 
-        // O histórico do endpoint excluído continua na lista da organização.
         using var org = await GetJsonAsync(client, "/api/v1/incidents");
         Assert.Equal(2, org.RootElement.GetProperty("totalCount").GetInt32());
     }

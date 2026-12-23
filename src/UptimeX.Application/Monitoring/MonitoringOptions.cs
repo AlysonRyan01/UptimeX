@@ -1,6 +1,5 @@
 namespace UptimeX.Application.Monitoring;
 
-/// <summary>Parâmetros de plataforma do monitoramento (seção `Monitoring`); não são campos do endpoint.</summary>
 public sealed class MonitoringOptions
 {
     public const string SectionName = "Monitoring";
@@ -25,7 +24,6 @@ public sealed class MonitoringOptions
 
     public string UserAgent { get; set; } = "UptimeX/1.0 (+monitoring)";
 
-    /// <summary>Falha o startup com mensagem clara quando algum valor está fora da faixa.</summary>
     public void Validate()
     {
         Require(FailureThreshold, 1, 10, nameof(FailureThreshold));

@@ -23,7 +23,6 @@ using UptimeX.Infrastructure.Persistence;
 
 namespace UptimeX.Api.IntegrationTests.Monitoring;
 
-/// <summary>Servidor Kestrel local usado como destino das verificações.</summary>
 public sealed class TargetServer : IAsyncDisposable
 {
     private readonly WebApplication _app;
@@ -130,7 +129,6 @@ public sealed class MonitoringWebApplicationFactory(
     }
 }
 
-/// <summary>Banco isolado + fábrica com relógio controlável + servidor de destino, para testes de monitoramento.</summary>
 public sealed class MonitoringTestHost : IAsyncDisposable
 {
     private MonitoringTestHost()
@@ -224,7 +222,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return doc.RootElement.GetProperty("id").GetGuid();
     }
 
-    /// <summary>Executa uma passada do despachante e processa tudo o que foi enfileirado.</summary>
     public async Task<int> RunCycleAsync()
     {
         using var scope = Factory.Services.CreateScope();
@@ -304,7 +301,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return items;
     }
 
-    /// <summary>Insere um incidente diretamente (para testes de consulta e carga).</summary>
     public async Task<Guid> SeedIncidentAsync(
         Guid tenantId,
         Guid endpointId,
@@ -333,7 +329,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return id;
     }
 
-    /// <summary>Ajusta a data de criação do endpoint (os cenários de disponibilidade precisam de endpoints "antigos").</summary>
     public async Task SetEndpointCreatedAsync(Guid endpointId, DateTimeOffset createdAt)
     {
         await using var connection = new NpgsqlConnection(ConnectionString);
@@ -344,7 +339,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>Insere uma pausa diretamente.</summary>
     public async Task SeedPauseAsync(Guid tenantId, Guid endpointId, DateTimeOffset startedAt, DateTimeOffset? endedAt)
     {
         await using var connection = new NpgsqlConnection(ConnectionString);
@@ -360,7 +354,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>Cria um usuário (com WhatsApp) na organização, direto no banco.</summary>
     public async Task<Guid> CreateUserAsync(Guid tenantId, string name, string whatsApp = "5511999990000")
     {
         await using (var connection = new NpgsqlConnection(ConnectionString))
@@ -414,7 +407,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return incidents.Last().Id;
     }
 
-    /// <summary>Espera (até 30 s) uma condição que depende do trabalho assíncrono de publicação e entrega.</summary>
     public static async Task<bool> WaitForAsync(Func<Task<bool>> condition, int timeoutSeconds = 30)
     {
         var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
@@ -431,7 +423,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return await condition();
     }
 
-    /// <summary>Faz o endpoint falhar até abrir o incidente (3 falhas) e devolve o id do incidente.</summary>
     public async Task<Guid> OpenIncidentAsync(HttpClient client, Guid endpointId)
     {
         for (var i = 0; i < 3; i++)
@@ -443,10 +434,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return await GetOpenIncidentIdAsync(endpointId);
     }
 
-    /// <summary>
-    /// Sobe outra instância da API sobre o mesmo banco (reinício ou segunda réplica). Compartilha o remetente
-    /// falso para que as chamadas das duas instâncias sejam contadas juntas.
-    /// </summary>
     public MonitoringWebApplicationFactory StartInstance(
         IReadOnlyDictionary<string, string?> notificationSettings,
         FakeWhatsAppSender? sender = null)
@@ -475,8 +462,6 @@ public sealed class MonitoringTestHost : IAsyncDisposable
     {
         Factory?.Dispose();
 
-        // Cada host tem um banco isolado (e portanto um pool próprio); sem limpar, as conexões ociosas
-        // se acumulam entre os testes e esgotam o max_connections do PostgreSQL.
         if (ConnectionString.Length > 0)
         {
             await using var connection = new NpgsqlConnection(ConnectionString);

@@ -9,7 +9,6 @@ import type { AuthResult } from '../features/auth/api/authApi';
 import { sampleAuthResult } from './handlers';
 
 interface RenderOptions {
-  /** Sessão inicial: um resultado (padrão, usuário autenticado), `null` (deslogado) ou `undefined` para restaurar via refresh. */
   session?: AuthResult | null;
 }
 
@@ -36,7 +35,6 @@ export function renderApp(initialEntries: string[] = ['/'], options?: RenderOpti
   };
 }
 
-/** Renderiza o shell completo (cabeçalho com usuário e botão Sair) mais as rotas. */
 export function renderShell(initialEntries: string[] = ['/'], options?: RenderOptions) {
   const queryClient = createQueryClient();
 

@@ -65,13 +65,13 @@ public sealed class ManualCheckTests(DatabaseFixture fixture)
         await using var host = await MonitoringTestHost.CreateAsync(fixture);
         var client = host.ClientFor(Guid.NewGuid());
         var id = await host.CreateEndpointAsync(client, $"{host.Target.BaseUrl}/status/200", intervalSeconds: 30);
-        await host.RunCycleAsync(); // automática em t0
+        await host.RunCycleAsync();
 
         host.Time.Advance(TimeSpan.FromSeconds(20));
         await client.PostAsync($"/api/v1/endpoints/{id}/checks", null);
         await host.DrainAsync();
 
-        host.Time.Advance(TimeSpan.FromSeconds(11)); // t0 + 31 s: a automática vence mesmo após a manual
+        host.Time.Advance(TimeSpan.FromSeconds(11));
         Assert.Equal(1, await host.RunCycleAsync());
         Assert.Equal(3, await host.CountChecksAsync(id));
     }

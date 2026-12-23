@@ -2,7 +2,6 @@ using UptimeX.Domain.Enums;
 
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Registro imutável de uma execução de verificação. Nunca guarda corpo, cabeçalhos, IP ou URL.</summary>
 public sealed class CheckResult
 {
     public const int MaxFailureMessageLength = 200;

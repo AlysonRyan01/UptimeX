@@ -55,7 +55,6 @@ public sealed class LogHygieneTests
             builder.ConfigureTestServices(services => services.AddSingleton<ILogEventSink>(sink)));
         var secrets = new List<string>();
 
-        // Cadastro, login, falhas e bloqueio.
         var email = AuthTestClient.UniqueEmail();
         var whatsApp = AuthTestClient.UniqueWhatsApp();
         const string password = "Senha-Segura-123";
@@ -74,7 +73,6 @@ public sealed class LogHygieneTests
             await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = wrongPassword });
         }
 
-        // Refresh, reuso fora da tolerância e logout.
         var refreshRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
         refreshRequest.Headers.Add("Cookie", $"uptimex_rt={refreshCookie}");
         var refreshed = await client.SendAsync(refreshRequest);
@@ -89,7 +87,6 @@ public sealed class LogHygieneTests
         logout.Headers.Add("Cookie", $"uptimex_rt={rotatedCookie}");
         await client.SendAsync(logout);
 
-        // Recuperação e redefinição de senha.
         await client.PostAsJsonAsync("/api/v1/auth/password/forgot", new { email });
         await client.PostAsJsonAsync("/api/v1/auth/password/forgot", new { email = AuthTestClient.UniqueEmail() });
         var resetToken = factory.Notifier.LastTokenFor(whatsApp);
@@ -111,7 +108,6 @@ public sealed class LogHygieneTests
             Assert.DoesNotContain(email, entry, StringComparison.OrdinalIgnoreCase);
         }
 
-        // Os eventos de segurança esperados foram de fato registrados.
         var all = string.Join('\n', sink.Entries);
         Assert.Contains("Cadastro concluído", all);
         Assert.Contains("Falha de login", all);

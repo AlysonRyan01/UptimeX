@@ -3,7 +3,6 @@ using UptimeX.Domain.Enums;
 
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Aviso de um incidente para um usuário; também é a linha de outbox que alimenta a fila.</summary>
 public sealed class Notification
 {
     public const int MaxFailureReasonLength = 40;
@@ -66,7 +65,6 @@ public sealed class Notification
             CreatedAtUtc = now
         };
 
-    /// <summary>Envio aceito pelo provedor; conta a tentativa.</summary>
     public Result MarkSent(DateTimeOffset now)
     {
         if (!IsPending)
@@ -81,7 +79,6 @@ public sealed class Notification
         return Result.Success();
     }
 
-    /// <summary>Falha definitiva (rejeição ou janela esgotada). `countAttempt` é falso quando nada foi enviado.</summary>
     public Result MarkFailed(string reason, bool countAttempt = true)
     {
         if (!IsPending)
@@ -99,7 +96,6 @@ public sealed class Notification
         return Result.Success();
     }
 
-    /// <summary>Aviso que deixou de fazer sentido ou não pôde ser tentado (nada foi enviado).</summary>
     public Result MarkNotSent(string reason)
     {
         if (!IsPending)
@@ -112,7 +108,6 @@ public sealed class Notification
         return Result.Success();
     }
 
-    /// <summary>Falha temporária: agenda nova publicação após `delay`.</summary>
     public Result ScheduleRetry(DateTimeOffset now, TimeSpan delay)
     {
         if (!IsPending)

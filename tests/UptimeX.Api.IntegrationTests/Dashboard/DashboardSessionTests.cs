@@ -63,7 +63,6 @@ public sealed class DashboardSessionTests : IDisposable
     [Fact]
     public async Task ExpiredAccessToken_ClosesTheConnection()
     {
-        // Emite o token no passado para que ele vença poucos segundos depois de conectar.
         _factory.Time.Advance(TimeSpan.FromSeconds(-(15 * 60 - 8)));
         var account = await AuthTestClient.RegisterAsync(_factory.CreateClient());
         _factory.Time.Advance(TimeSpan.FromSeconds(15 * 60 - 8));

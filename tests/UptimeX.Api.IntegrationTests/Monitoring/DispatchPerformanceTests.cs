@@ -32,7 +32,7 @@ public sealed class DispatchPerformanceTests(DatabaseFixture fixture)
         var repository = scope.ServiceProvider.GetRequiredService<IEndpointHealthRepository>();
         var now = host.Time.GetUtcNow();
 
-        await repository.ClaimDueAsync(now, 10, 30); // aquecimento
+        await repository.ClaimDueAsync(now, 10, 30);
         var watch = Stopwatch.StartNew();
         var claimed = await repository.ClaimDueAsync(now, 1000, 30);
         watch.Stop();
@@ -50,7 +50,6 @@ public sealed class DispatchPerformanceTests(DatabaseFixture fixture)
 [Collection("api")]
 public sealed class SchedulingPrecisionLoadTests(DatabaseFixture fixture)
 {
-    // Teste de carga manual (~80 s): rode com `--filter SchedulingPrecision` removendo o Skip.
     [Fact(Skip = "Carga manual: 1.000 endpoints por ~80 s com relógio real")]
     public async Task OneThousandEndpoints_AreCheckedWithinTenSecondsOfTheInterval()
     {

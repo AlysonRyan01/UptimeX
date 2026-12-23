@@ -1,6 +1,5 @@
 import type { DashboardConnection } from '../features/dashboard/api/dashboardConnection';
 
-/** Substitui o hub nos testes: o teste decide quando conecta, avisa e cai. */
 export class FakeHub implements DashboardConnection {
   stopped = false;
   starts = 0;

@@ -4,7 +4,6 @@ namespace UptimeX.Domain.Repositories;
 
 public interface INotificationPreferenceRepository
 {
-    /// <summary>Preferência rastreada do usuário, ou nula (padrão: avisos ligados).</summary>
     Task<NotificationPreference?> GetAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default);
 
     void AddPreference(NotificationPreference preference);

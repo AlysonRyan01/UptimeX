@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace UptimeX.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class AddIncidents : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<DateTimeOffset>(
@@ -92,8 +90,6 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                 unique: true,
                 filter: "status = 'Open'");
 
-            // Backfill (R8): pausas dos endpoints já desativados, início da sequência de falhas e um incidente
-            // aberto por endpoint já Offline, para o invariante "Offline tem incidente aberto" valer desde o início.
             migrationBuilder.Sql(@"
                 INSERT INTO endpoint_pauses (id, tenant_id, endpoint_id, started_at_utc, ended_at_utc)
                 SELECT gen_random_uuid(), e.tenant_id, e.id, e.updated_at_utc, NULL
@@ -115,7 +111,6 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
             ");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

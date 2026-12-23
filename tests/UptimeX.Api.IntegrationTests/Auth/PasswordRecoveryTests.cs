@@ -89,7 +89,6 @@ public sealed class PasswordRecoveryTests : IDisposable
         var existing = await AverageMillisecondsAsync(() => account.Email);
         var unknown = await AverageMillisecondsAsync(AuthTestClient.UniqueEmail);
 
-        // Margem folgada: o objetivo é barrar diferenças grosseiras (ex.: envio síncrono).
         Assert.True(Math.Abs(existing - unknown) < 250, $"existente={existing:F0}ms desconhecido={unknown:F0}ms");
     }
 
@@ -181,7 +180,6 @@ public sealed class PasswordRecoveryTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
         using var problem = await weak.ReadJsonDocumentAsync();
         Assert.True(problem.RootElement.GetProperty("errors").TryGetProperty("newPassword", out _));
-        // A senha fraca não consome o token.
         Assert.Equal(HttpStatusCode.NoContent, (await ResetAsync(token, NewPassword)).StatusCode);
     }
 

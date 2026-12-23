@@ -26,7 +26,6 @@ public sealed class PasswordResetTokenConfiguration : IEntityTypeConfiguration<P
             .HasColumnType("timestamptz")
             .IsRequired();
 
-        // Token de concorrência: um link de uso único só pode ser consumido uma vez.
         builder.Property(token => token.ConsumedAtUtc)
             .HasColumnName("consumed_at_utc")
             .HasColumnType("timestamptz")

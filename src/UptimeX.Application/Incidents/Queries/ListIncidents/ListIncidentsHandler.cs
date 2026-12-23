@@ -67,13 +67,11 @@ public sealed class ListIncidentsHandler(
     ICurrentUser currentUser,
     TimeProvider timeProvider)
 {
-    /// <summary>Lista da organização; `EndpointId` é apenas um filtro (endpoint desconhecido = lista vazia).</summary>
     public Task<Result<IncidentPageDto>> HandleAsync(
         ListIncidentsQuery query,
         CancellationToken cancellationToken = default) =>
         ListAsync(query, endpointFromRoute: false, cancellationToken);
 
-    /// <summary>Lista de um endpoint (rota `/endpoints/{id}/incidents`): endpoint inexistente ou de outro tenant → 404.</summary>
     public Task<Result<IncidentPageDto>> HandleForEndpointAsync(
         ListIncidentsQuery query,
         CancellationToken cancellationToken = default) =>

@@ -7,7 +7,6 @@ namespace UptimeX.Application.Monitoring.Commands.RunManualCheck;
 
 public sealed record RunManualCheckCommand(Guid EndpointId);
 
-/// <summary>"Verificar agora": aceita o pedido e entrega a execução aos workers, sem duplicar execução em andamento.</summary>
 public sealed class RunManualCheckHandler(
     IEndpointRepository endpointRepository,
     IEndpointHealthRepository healthRepository,

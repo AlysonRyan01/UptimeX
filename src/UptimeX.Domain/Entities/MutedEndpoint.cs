@@ -1,6 +1,5 @@
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Endpoint cujos avisos um usuário silenciou.</summary>
 public sealed class MutedEndpoint
 {
     private MutedEndpoint()

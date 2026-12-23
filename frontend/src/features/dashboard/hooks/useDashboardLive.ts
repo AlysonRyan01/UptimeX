@@ -5,20 +5,17 @@ import { dashboardKeys } from './useDashboard';
 
 export const CONNECTED_POLL_MS = 60_000;
 export const DISCONNECTED_POLL_MS = 15_000;
-/** Reconexões rápidas (renovação do token) não chegam a mostrar o aviso. */
 export const STALE_AFTER_MS = 5_000;
 const RETRY_DELAYS_MS = [0, 1_000, 2_000, 4_000, 8_000, 10_000];
 
 const devAuthEnabled = import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH === 'true';
 
-/** Mantém o dashboard atualizado pelo hub e informa quando o tempo real está indisponível. */
 export function useDashboardLive() {
   const queryClient = useQueryClient();
   const [isConnected, setConnected] = useState(false);
   const [isStale, setStale] = useState(false);
 
   useEffect(() => {
-    // Em DevAuth não há token para o WebSocket: fica só a consulta periódica.
     if (devAuthEnabled) {
       return;
     }
@@ -31,8 +28,6 @@ export function useDashboardLive() {
     let refreshing = false;
     let pending = false;
 
-    // Nunca cancela uma consulta em andamento (com avisos seguidos ela jamais terminaria):
-    // espera terminar e consulta mais uma vez.
     async function refresh() {
       if (refreshing) {
         pending = true;
@@ -42,7 +37,6 @@ export function useDashboardLive() {
       refreshing = true;
       do {
         pending = false;
-        // Uma consulta que já estava em andamento pode ter lido dados anteriores ao aviso.
         if (queryClient.isFetching({ queryKey: dashboardKeys.all }) > 0) {
           pending = true;
         }
@@ -85,7 +79,6 @@ export function useDashboardLive() {
       staleTimer = undefined;
       setConnected(true);
       setStale(false);
-      // Recarrega tudo: eventos ocorridos durante a interrupção não são reenviados.
       void refresh();
     }
 

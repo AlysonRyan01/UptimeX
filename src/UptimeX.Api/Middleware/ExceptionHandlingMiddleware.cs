@@ -15,7 +15,6 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            // Requisição cancelada pelo cliente: não há resposta a escrever.
         }
         catch (Exception exception)
         {

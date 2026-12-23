@@ -53,7 +53,6 @@ public sealed class EndpointStateTests(DatabaseFixture fixture)
             Assert.Equal(3, offline.RootElement.GetProperty("health").GetProperty("consecutiveFailures").GetInt32());
         }
 
-        // Aponta para um destino saudável (edição) e verifica de novo.
         var update = await client.PutAsJsonAsync($"/api/v1/endpoints/{id}", new
         {
             name = "recuperado",
@@ -97,7 +96,7 @@ public sealed class EndpointStateTests(DatabaseFixture fixture)
         Assert.Equal("Waiting", StateOf(waiting));
         Assert.Equal(0, waiting.RootElement.GetProperty("health").GetProperty("consecutiveFailures").GetInt32());
 
-        Assert.Equal(1, await host.RunCycleAsync()); // nova verificação imediata
+        Assert.Equal(1, await host.RunCycleAsync());
     }
 
     [Fact]

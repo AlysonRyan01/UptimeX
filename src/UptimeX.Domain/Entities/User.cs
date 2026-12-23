@@ -46,7 +46,6 @@ public sealed partial class User
         return trimmed.Length is > 0 and <= MaxEmailLength && EmailPattern().IsMatch(trimmed);
     }
 
-    /// <summary>Remove espaços, +, - e parênteses; o resultado só é válido com 8 a 15 dígitos.</summary>
     public static string NormalizeWhatsApp(string? number) =>
         new((number ?? string.Empty).Where(character => character is not (' ' or '+' or '-' or '(' or ')')).ToArray());
 
@@ -114,10 +113,8 @@ public sealed partial class User
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEndUtc is { } end && end > now;
 
-    /// <summary>Conta uma falha de login e bloqueia a conta ao atingir o limite configurado.</summary>
     public void RegisterFailedLogin(DateTimeOffset now, int maxAttempts, TimeSpan lockoutDuration)
     {
-        // Um bloqueio já vencido inicia um novo ciclo de contagem.
         if (LockoutEndUtc is { } end && end <= now)
         {
             FailedLoginCount = 0;
@@ -140,7 +137,6 @@ public sealed partial class User
         UpdatedAtUtc = now;
     }
 
-    /// <summary>Grava um novo hash de senha (rehash ou redefinição) e limpa falhas e bloqueio.</summary>
     public void ChangePasswordHash(string passwordHash, DateTimeOffset now)
     {
         PasswordHash = passwordHash;

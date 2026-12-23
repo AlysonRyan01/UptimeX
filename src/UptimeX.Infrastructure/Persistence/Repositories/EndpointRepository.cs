@@ -91,7 +91,6 @@ public sealed class EndpointRepository(AppDbContext dbContext) : IEndpointReposi
         var online = await ApplyState(endpoints, EndpointHealthState.Online).CountAsync(cancellationToken);
         var offline = await ApplyState(endpoints, EndpointHealthState.Offline).CountAsync(cancellationToken);
 
-        // Aguardando é o restante, para a soma sempre fechar com o total.
         return new EndpointStateCounts(online, offline, Math.Max(0, total - paused - online - offline), paused);
     }
 

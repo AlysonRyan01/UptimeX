@@ -4,7 +4,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications;
 
-/// <summary>Esvazia o outbox: publica na fila os avisos pendentes e vencidos.</summary>
 public sealed class NotificationPublisher(
     INotificationRepository notificationRepository,
     INotificationQueue queue,
@@ -15,7 +14,6 @@ public sealed class NotificationPublisher(
     public const int BatchSize = 100;
     private const int MaxBatchesPerRun = 50;
 
-    /// <summary>Publica o que estiver vencido e devolve a quantidade publicada.</summary>
     public async Task<int> PublishPendingAsync(CancellationToken cancellationToken = default)
     {
         var total = 0;
@@ -44,7 +42,6 @@ public sealed class NotificationPublisher(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // Fila indisponível: devolve a reserva do que não saiu; o próximo ciclo tenta de novo.
                 await notificationRepository.ReleaseClaimAsync(ids.Skip(published).ToList(), CancellationToken.None);
                 logger?.LogWarning("NotificationPublishFailed ({ExceptionType})", exception.GetType().Name);
                 total += published;

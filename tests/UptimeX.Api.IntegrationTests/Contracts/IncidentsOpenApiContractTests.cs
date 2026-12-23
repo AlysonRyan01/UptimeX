@@ -7,7 +7,6 @@ namespace UptimeX.Api.IntegrationTests.Contracts;
 [Collection("api")]
 public sealed class IncidentsOpenApiContractTests(DatabaseFixture fixture)
 {
-    // Conforme specs/004-incidents/contracts/openapi.yaml.
     private static readonly (string Path, string Method, string[] Codes, string[] Query)[] Operations =
     [
         ("/api/v1/incidents", "get", ["200", "400", "401"], ["endpointId", "status", "from", "to", "page", "pageSize"]),

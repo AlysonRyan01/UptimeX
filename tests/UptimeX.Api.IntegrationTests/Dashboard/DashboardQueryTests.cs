@@ -78,7 +78,6 @@ public sealed class DashboardQueryTests(DatabaseFixture fixture)
         await DashboardSeed.ChecksAsync(host.ConnectionString, tenant, endpoint, now.AddHours(-1), 1, 100);
         await DashboardSeed.ChecksAsync(host.ConnectionString, tenant, endpoint, now.AddDays(-3), 1, 300);
         await DashboardSeed.ChecksAsync(host.ConnectionString, tenant, endpoint, now.AddDays(-20), 1, 500);
-        // Sem resposta: não entra na média.
         await DashboardSeed.ChecksAsync(host.ConnectionString, tenant, endpoint, now.AddHours(-2), 1, null);
         await host.SeedIncidentAsync(tenant, endpoint, now.AddHours(-12), now.AddHours(-6));
 
@@ -88,7 +87,6 @@ public sealed class DashboardQueryTests(DatabaseFixture fixture)
         var expectedPercent = 100d * (1 - 6d / (24 * days));
         Assert.InRange(dashboard.GetProperty("availabilityPercent").GetDouble(), expectedPercent - 0.01, expectedPercent + 0.01);
 
-        // Mesmo número que a tela de incidentes mostra para o mesmo período.
         var from = dashboard.GetProperty("from").GetDateTimeOffset();
         var to = dashboard.GetProperty("to").GetDateTimeOffset();
         var response = await client.GetAsync(

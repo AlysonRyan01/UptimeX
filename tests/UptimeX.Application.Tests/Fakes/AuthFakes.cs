@@ -26,7 +26,6 @@ public sealed class FakePasswordHasher : IPasswordHasher
             return PasswordVerification.Success;
         }
 
-        // Hash "legado" que precisa ser regravado com os parâmetros atuais.
         return passwordHash == "old:" + password
             ? PasswordVerification.SuccessRehashNeeded
             : PasswordVerification.Failed;

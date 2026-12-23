@@ -3,7 +3,6 @@ using UptimeX.Application.Abstractions;
 
 namespace UptimeX.Api.IntegrationTests.Notifications;
 
-/// <summary>Remetente de WhatsApp falso e seguro para uso concorrente; registra o que foi enviado.</summary>
 public sealed class FakeWhatsAppSender : IWhatsAppSender
 {
     private readonly ConcurrentQueue<(string Number, string Text)> _sent = new();

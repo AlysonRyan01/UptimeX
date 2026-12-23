@@ -53,12 +53,10 @@ public sealed class RefreshHandler(
 
         try
         {
-            // Persiste a rotação ou, em reuso suspeito, a revogação da sessão (uma única gravação).
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {
-            // Outra requisição com o mesmo token venceu a corrida.
             return Result.Failure<AuthSession>(Session.InvalidRefreshToken);
         }
 

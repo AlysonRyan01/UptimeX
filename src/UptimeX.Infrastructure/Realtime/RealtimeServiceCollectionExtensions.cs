@@ -12,7 +12,6 @@ public static class RealtimeConfiguration
 
 public static class RealtimeServiceCollectionExtensions
 {
-    /// <summary>Dashboard em tempo real (feature 006). Com Redis configurado, funciona entre várias instâncias.</summary>
     public static IServiceCollection AddRealtime(this IServiceCollection services, IConfiguration configuration)
     {
         var signalR = services.AddSignalR();

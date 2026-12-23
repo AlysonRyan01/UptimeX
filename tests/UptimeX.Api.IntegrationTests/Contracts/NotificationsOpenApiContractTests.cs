@@ -7,7 +7,6 @@ namespace UptimeX.Api.IntegrationTests.Contracts;
 [Collection("api")]
 public sealed class NotificationsOpenApiContractTests(DatabaseFixture fixture)
 {
-    // Conforme specs/005-notifications/contracts/openapi.yaml.
     private static readonly (string Path, string Method, string[] Codes)[] Operations =
     [
         ("/api/v1/notifications/preferences", "get", ["200", "401"]),

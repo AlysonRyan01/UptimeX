@@ -5,7 +5,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications.Queries.GetPreferences;
 
-/// <summary>Preferências do usuário autenticado; sem registro, vale o padrão (avisos ligados, nada silenciado).</summary>
 public sealed class GetPreferencesHandler(
     INotificationPreferenceRepository preferenceRepository,
     ICurrentUser currentUser)

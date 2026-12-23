@@ -3,7 +3,6 @@ using UptimeX.Application.Abstractions;
 
 namespace UptimeX.Infrastructure.Security;
 
-/// <summary>PBKDF2 com salt aleatório por hash, via PasswordHasher do framework.</summary>
 public sealed class PasswordHasherAdapter : IPasswordHasher
 {
     private static readonly object User = new();

@@ -252,7 +252,6 @@ public sealed class InMemoryCheckResultRepository : ICheckResultRepository
 
     public void Add(CheckResult result) => All.Add(result);
 
-    /// <summary>Janela pedida na última média, para conferir o período.</summary>
     public (DateTimeOffset From, DateTimeOffset To) AveragedPeriod { get; private set; }
 
     public Task<double?> GetAverageResponseTimeAsync(
@@ -380,7 +379,6 @@ public sealed class InMemoryIncidentRepository : IIncidentRepository
 {
     public List<Incident> All { get; } = [];
 
-    /// <summary>Endpoints usados para montar as visões (nome e situação ativa).</summary>
     public InMemoryEndpointRepository? Endpoints { get; set; }
 
     public Dictionary<Guid, string> UserNames { get; } = [];

@@ -25,7 +25,6 @@ export function ForgotPasswordPage() {
     setServerError(null);
     try {
       await authApi.forgotPassword(values);
-      // A confirmação é sempre a mesma, exista ou não a conta.
       setSubmitted(true);
     } catch (caught) {
       setServerError(getErrorMessage(caught));

@@ -94,7 +94,6 @@ public sealed class PreferencesTests(DatabaseFixture fixture, RabbitMqFixture ra
         Assert.True(await AllInAsync(host, incident, 1, "Sent", "Open"));
         Assert.Equal("5511900000003", Assert.Single(host.Sender.Sent).Number);
 
-        // Mudar a preferência depois do aviso de abertura não retira o aviso de resolução.
         await client.PutAsJsonAsync("/api/v1/notifications/preferences", new { incidentAlertsEnabled = false });
         await RepointAsync(client, id, $"{host.Target.BaseUrl}/status/200");
         await CyclesAsync(host, 1);

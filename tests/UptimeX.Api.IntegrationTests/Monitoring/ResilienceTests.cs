@@ -66,7 +66,7 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
         var id = await host.CreateEndpointAsync(client, $"{host.Target.BaseUrl}/status/200");
         await host.RunCycleAsync();
 
-        host.Time.Advance(TimeSpan.FromHours(2)); // serviço parado por 2 h
+        host.Time.Advance(TimeSpan.FromHours(2));
         await host.RunCycleAsync();
         await host.RunCycleAsync();
 
@@ -86,13 +86,13 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
         }
 
         var queue = host.Factory.Services.GetRequiredService<CheckWorkQueue>();
-        Assert.True(queue.Reader.TryRead(out _)); // o processo "caiu" antes de executar
+        Assert.True(queue.Reader.TryRead(out _));
         queue.Complete();
 
-        host.Time.Advance(TimeSpan.FromSeconds(31)); // vencido, mas a trava (5 + 30 s) ainda vale
+        host.Time.Advance(TimeSpan.FromSeconds(31));
         Assert.Equal(0, await host.RunCycleAsync());
 
-        host.Time.Advance(TimeSpan.FromSeconds(10)); // trava expirada
+        host.Time.Advance(TimeSpan.FromSeconds(10));
         Assert.Equal(1, await host.RunCycleAsync());
         Assert.Equal(1, await host.CountChecksAsync(id));
     }
@@ -146,7 +146,7 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
         await host.RunCycleAsync();
 
         host.Time.Advance(TimeSpan.FromSeconds(31));
-        Assert.Equal(0, await host.RunCycleAsync()); // intervalo de 1 h ainda não venceu
+        Assert.Equal(0, await host.RunCycleAsync());
 
         var update = await client.PutAsJsonAsync($"/api/v1/endpoints/{id}", new
         {
@@ -158,7 +158,7 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
             expectedStatusCodes = new[] { 204 }
         });
         Assert.True(update.IsSuccessStatusCode);
-        Assert.Equal(1, await host.RunCycleAsync()); // o novo intervalo vale na hora
+        Assert.Equal(1, await host.RunCycleAsync());
 
         using (var history = await host.GetChecksAsync(client, id))
         {
@@ -170,7 +170,7 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
         Assert.True((await client.DeleteAsync($"/api/v1/endpoints/{id}")).IsSuccessStatusCode);
         host.Time.Advance(TimeSpan.FromMinutes(5));
         Assert.Equal(0, await host.RunCycleAsync());
-        Assert.Equal(2, await host.CountChecksAsync(id)); // histórico preservado
+        Assert.Equal(2, await host.CountChecksAsync(id));
         Assert.Equal(System.Net.HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/endpoints/{id}/checks")).StatusCode);
     }
 
@@ -201,7 +201,7 @@ public sealed class ResilienceTests(DatabaseFixture fixture)
             Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<RetentionPurger>().PurgeAsync());
         }
 
-        Assert.Equal(2, await host.CountChecksAsync(id)); // a de agora + a de 29 dias
+        Assert.Equal(2, await host.CountChecksAsync(id));
         using var endpoint = await host.GetEndpointAsync(client, id);
         Assert.Equal("Online", endpoint.RootElement.GetProperty("health").GetProperty("state").GetString());
     }

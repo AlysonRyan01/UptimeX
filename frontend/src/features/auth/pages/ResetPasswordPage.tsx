@@ -21,7 +21,6 @@ export function ResetPasswordPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  // O token só existe em memória: lido do fragmento uma vez e removido da barra de endereço.
   const [token] = useState(() => readTokenFromHash(location.hash));
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -40,7 +39,6 @@ export function ResetPasswordPage() {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
 
-    // Impede que o endereço (e o fragmento) vaze por Referer para outros sites.
     const meta = document.createElement('meta');
     meta.name = 'referrer';
     meta.content = 'no-referrer';

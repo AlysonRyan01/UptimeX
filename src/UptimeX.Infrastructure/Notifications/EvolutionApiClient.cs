@@ -3,11 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace UptimeX.Infrastructure.Notifications;
 
-/// <summary>
-/// Cliente da Evolution API (WhatsApp). Rota e corpo seguem a série v2 da Evolution API
-/// (POST message/sendText/{instance}, cabeçalho apikey) e MUST ser confirmados contra a
-/// documentação oficial da versão fixada no docker-compose.
-/// </summary>
 public sealed class EvolutionApiClient(HttpClient httpClient, IOptions<EvolutionOptions> options)
 {
     public async Task SendTextAsync(string number, string text, CancellationToken cancellationToken)

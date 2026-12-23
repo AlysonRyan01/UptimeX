@@ -42,8 +42,6 @@ public sealed class LoginHandler(
         var now = timeProvider.GetUtcNow();
         var user = await users.GetByNormalizedEmailAsync(User.NormalizeEmail(command.Email), cancellationToken);
 
-        // Conta inexistente, inativa ou bloqueada gasta o mesmo tempo de hash de uma senha errada,
-        // para que o tempo de resposta não revele a situação da conta.
         if (user is null || !user.IsActive || user.IsLockedOut(now))
         {
             passwordHasher.Hash(command.Password!);

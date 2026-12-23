@@ -5,7 +5,6 @@ using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Notifications.Commands.SetEndpointMuted;
 
-/// <summary>Silencia ou reativa os avisos de um endpoint para o usuário autenticado (idempotente).</summary>
 public sealed class SetEndpointMutedHandler(
     IEndpointRepository endpointRepository,
     INotificationPreferenceRepository preferenceRepository,
@@ -47,7 +46,6 @@ public sealed class SetEndpointMutedHandler(
         }
         catch (Exception exception) when (exception is UniqueConstraintViolationException or ConcurrencyConflictException)
         {
-            // Outra requisição já aplicou a mesma mudança: o resultado desejado foi alcançado.
         }
 
         return Result.Success();

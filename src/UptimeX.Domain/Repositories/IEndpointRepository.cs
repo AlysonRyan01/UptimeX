@@ -11,7 +11,6 @@ public sealed record EndpointStateCounts(int Online, int Offline, int Waiting, i
 
 public interface IEndpointRepository
 {
-    /// <summary>Endpoints não excluídos da organização, contados por estado.</summary>
     Task<EndpointStateCounts> CountByStateAsync(Guid tenantId, CancellationToken cancellationToken = default);
 
     Task<Endpoint?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default);

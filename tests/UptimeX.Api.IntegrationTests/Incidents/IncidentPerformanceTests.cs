@@ -60,7 +60,7 @@ public sealed class IncidentPerformanceTests(DatabaseFixture fixture)
 
         foreach (var url in urls)
         {
-            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode); // aquecimento
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
             var watch = Stopwatch.StartNew();
             var response = await client.GetAsync(url);
             watch.Stop();

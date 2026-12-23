@@ -3,7 +3,6 @@ using UptimeX.Domain.Enums;
 
 namespace UptimeX.Domain.Entities;
 
-/// <summary>Período de indisponibilidade de um endpoint.</summary>
 public sealed class Incident
 {
     public const int MaxDescriptionLength = 1000;
@@ -35,11 +34,9 @@ public sealed class Incident
 
     public bool IsOpen => Status == IncidentStatus.Open;
 
-    /// <summary>Erro devolvido quando o incidente já está encerrado (inclusive por corrida).</summary>
     public static Error AlreadyClosed { get; } =
         Error.Conflict("incident_already_closed", "O incidente já está encerrado.");
 
-    /// <summary>Abre um incidente; `startedAt` é a primeira falha da sequência que levou ao Offline.</summary>
     public static Incident Open(
         Guid tenantId,
         Guid endpointId,
@@ -57,16 +54,12 @@ public sealed class Incident
             CreatedAtUtc = now
         };
 
-    /// <summary>Recuperação: o endpoint voltou a Online.</summary>
     public Result ResolveAutomatically(DateTimeOffset now) => Close(IncidentStatus.ResolvedAutomatically, now);
 
-    /// <summary>Reativação do endpoint encerra o incidente que ficou aberto durante a pausa.</summary>
     public Result CloseByReactivation(DateTimeOffset now) => Close(IncidentStatus.ClosedByReactivation, now);
 
-    /// <summary>Exclusão do endpoint encerra o incidente aberto.</summary>
     public Result CloseByDeletion(DateTimeOffset now) => Close(IncidentStatus.ClosedByDeletion, now);
 
-    /// <summary>Resolução manual: exige descrição (1–1000 caracteres) e registra quem resolveu.</summary>
     public Result ResolveManually(string? description, Guid userId, DateTimeOffset now)
     {
         var validation = ValidateDescription(description);
@@ -86,7 +79,6 @@ public sealed class Incident
         return Result.Success();
     }
 
-    /// <summary>Edita a descrição de qualquer incidente (aberto ou encerrado).</summary>
     public Result UpdateDescription(string? description)
     {
         var validation = ValidateDescription(description);

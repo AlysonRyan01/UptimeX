@@ -12,6 +12,5 @@ public sealed class EvolutionOptions
 
     public string Instance { get; set; } = string.Empty;
 
-    /// <summary>Espera base entre tentativas (dobra a cada tentativa). Configurável para testes.</summary>
     public int RetryBaseDelayMilliseconds { get; set; } = 1000;
 }

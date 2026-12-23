@@ -138,7 +138,7 @@ public sealed class MonitoringHandlerTests
     [Fact]
     public async Task Dispatcher_EnqueuesClaimedWork_LimitedByFreeCapacity()
     {
-        _options.DispatchIntervalSeconds = 1; // sem orçamento de espera: uma única passada
+        _options.DispatchIntervalSeconds = 1;
         _queue.Capacity = 2;
         for (var i = 0; i < 5; i++)
         {
@@ -343,7 +343,6 @@ public sealed class DispatcherThroughputTests
         {
             _outstanding++;
             Total++;
-            // Um "worker" instantâneo libera a vaga logo depois.
             _ = Task.Run(async () =>
             {
                 await Task.Delay(20);
@@ -374,7 +373,6 @@ public sealed class DispatcherThroughputTests
         Assert.True(count > 2, $"Apenas {count} enfileirados em uma passada");
     }
 
-    // Entrega sempre o mesmo lote de 2 até esgotar 10 itens (simula vencidos acumulados).
     private sealed class RepeatingClaims(InMemoryEndpointHealthRepository inner) : IEndpointHealthRepository
     {
         private int _remaining = 10;

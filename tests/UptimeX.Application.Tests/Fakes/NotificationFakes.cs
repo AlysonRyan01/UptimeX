@@ -35,7 +35,6 @@ public sealed class InMemoryNotificationRepository(
 {
     public List<Notification> All { get; } = [];
 
-    /// <summary>Simula o índice único (incidente, usuário, tipo).</summary>
     public void Add(Notification notification)
     {
         if (All.Any(item => item.IncidentId == notification.IncidentId
@@ -92,7 +91,6 @@ public sealed class InMemoryNotificationRepository(
         return Task.FromResult<IReadOnlyList<Guid>>(claimed.Select(item => item.Id).ToList());
     }
 
-    /// <summary>Marcas de publicação do fake (a entidade só zera a marca em nova tentativa).</summary>
     public Dictionary<Guid, DateTimeOffset> PublishedAt { get; } = [];
 
     public Task ReleaseClaimAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
@@ -139,7 +137,6 @@ public sealed class FakeWhatsAppSender : IWhatsAppSender
 
     public List<(string Number, string Text)> Sent { get; } = [];
 
-    /// <summary>Resultados em ordem; quando acabam, devolve <see cref="Default"/>.</summary>
     public Queue<WhatsAppSendResult> Script { get; } = new();
 
     public WhatsAppSendResult Default { get; set; } = WhatsAppSendResult.Sent;
