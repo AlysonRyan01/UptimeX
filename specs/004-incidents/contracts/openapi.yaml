@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: UptimeX API - Incidentes (feature 004)
+  version: 1.4.0
+  description: |
+    Rotas novas para incidentes de indisponibilidade e disponibilidade. Todas exigem
+    `Authorization: Bearer <jwt>`; o tenant vem somente do claim `tenant_id`. Incidentes de outra
+    organização, inexistentes ou de endpoint inexistente/excluído (nas rotas por endpoint)
+    respondem 404 idêntico. Erros em ProblemDetails (RFC 9457), mensagens em PT-BR. Horários em UTC
+    (ISO 8601). Os contratos de `/endpoints` das features 001 e 003 não mudam.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /incidents:
+    get:
+      summary: Lista os incidentes da organização
+      operationId: listIncidents
+      description: Mais recentes primeiro (`startedAt` e `id` decrescentes). `from`/`to` selecionam incidentes que têm interseção com o período.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/StatusFilter' }
+        - { name: endpointId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Página de incidentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /incidents/availability:
+    get:
+      summary: Disponibilidade da organização no período
+      operationId: getOrganizationAvailability
+      description: Média simples dos percentuais dos endpoints não excluídos com tempo monitorado no período.
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Disponibilidade calculada (não armazenada).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /incidents/{id}:
+    get:
+      summary: Detalhes de um incidente
+      operationId: getIncident
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+      responses:
+        '200':
+          description: Incidente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /incidents/{id}/resolution:
+    post:
+      summary: Resolve manualmente um incidente aberto
+      operationId: resolveIncident
+      description: Encerra como `ResolvedManually` com autor e horário. Não altera o estado do endpoint nem abre outro incidente.
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IncidentDescriptionRequest' }
+      responses:
+        '200':
+          description: Incidente resolvido.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: O incidente já está encerrado (`code = incident_already_closed`), inclusive quando outro encerramento ocorreu ao mesmo tempo.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+  /incidents/{id}/description:
+    put:
+      summary: Define ou edita a descrição de qualquer incidente da organização
+      operationId: updateIncidentDescription
+      description: Não altera início, fim, duração, situação nem autor da resolução.
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IncidentDescriptionRequest' }
+      responses:
+        '200':
+          description: Incidente com a descrição atualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /endpoints/{id}/incidents:
+    get:
+      summary: Lista os incidentes de um endpoint
+      operationId: listEndpointIncidents
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/StatusFilter' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Página de incidentes do endpoint (inclui o aberto, se houver).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /endpoints/{id}/availability:
+    get:
+      summary: Disponibilidade de um endpoint no período
+      operationId: getEndpointAvailability
+      parameters:
+        - { $ref: '#/components/parameters/EndpointId' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Disponibilidade calculada (não armazenada).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IncidentId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EndpointId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    StatusFilter:
+      name: status
+      in: query
+      description: '`open` = apenas abertos; `closed` = apenas encerrados; ausente = todos.'
+      schema: { type: string, enum: [open, closed] }
+    From:
+      name: from
+      in: query
+      description: Início do período (UTC). Padrão nas rotas de disponibilidade - 24 horas antes de `to`. Período máximo de 366 dias; `from` não pode ser posterior a `to`.
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      description: Fim do período (UTC). Padrão - agora.
+      schema: { type: string, format: date-time }
+  responses:
+    Unauthorized:
+      description: Token ausente, inválido ou sessão encerrada.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NotFound:
+      description: Inexistente, excluído ou de outra organização (indistinguíveis).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ValidationError:
+      description: Parâmetros ou corpo inválidos (erros por campo em `errors`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    IncidentStatus:
+      type: string
+      enum: [Open, ResolvedAutomatically, ResolvedManually, ClosedByReactivation, ClosedByDeletion]
+    IncidentDescriptionRequest:
+      type: object
+      required: [description]
+      properties:
+        description: { type: string, minLength: 1, maxLength: 1000, description: Texto simples; vazio ou só espaços é recusado. }
+    ResolvedBy:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    Incident:
+      type: object
+      required: [id, endpointId, endpointName, status, startedAt, durationSeconds, isOngoing, monitoringPaused]
+      properties:
+        id: { type: string, format: uuid }
+        endpointId: { type: string, format: uuid }
+        endpointName: { type: string }
+        status: { $ref: '#/components/schemas/IncidentStatus' }
+        startedAt: { type: string, format: date-time, description: Primeira falha da sequência que levou ao Offline. }
+        endedAt: { type: [string, 'null'], format: date-time }
+        durationSeconds: { type: integer, minimum: 0, description: Fim (ou agora, se aberto) menos início. }
+        isOngoing: { type: boolean }
+        monitoringPaused: { type: boolean, description: Verdadeiro quando o incidente está aberto e o endpoint foi desativado. }
+        failureMessage: { type: [string, 'null'], maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        resolvedBy:
+          oneOf:
+            - { $ref: '#/components/schemas/ResolvedBy' }
+            - { type: 'null' }
+    IncidentPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
+    Availability:
+      type: object
+      required: [from, to, incidentCount, downtimeSeconds, monitoredSeconds]
+      properties:
+        from: { type: string, format: date-time, description: Período efetivamente considerado. }
+        to: { type: string, format: date-time }
+        availabilityPercent: { type: [number, 'null'], minimum: 0, maximum: 100, description: 'Nulo = sem dados (sem tempo monitorado no período).' }
+        incidentCount: { type: integer, minimum: 0 }
+        downtimeSeconds: { type: integer, minimum: 0, description: Tempo indisponível, sem o tempo pausado. }
+        monitoredSeconds: { type: integer, minimum: 0, description: Tempo monitorado, sem o tempo pausado. }
+        endpointsConsidered: { type: integer, minimum: 0, description: Presente apenas na disponibilidade da organização. }
+    ProblemDetails:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: 'Código estável, ex.: incident_already_closed.' }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }

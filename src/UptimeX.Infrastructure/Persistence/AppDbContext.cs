@@ -23,6 +23,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<CheckResult> CheckResults => Set<CheckResult>();
 
+    public DbSet<Incident> Incidents => Set<Incident>();
+
+    public DbSet<EndpointPause> EndpointPauses => Set<EndpointPause>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

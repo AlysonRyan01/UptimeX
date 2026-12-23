@@ -32,6 +32,9 @@ public sealed class EndpointHealth
 
     public DateTimeOffset? LastScheduledStartedAtUtc { get; private set; }
 
+    /// <summary>Momento da primeira falha da sequência atual de falhas consecutivas (início do incidente).</summary>
+    public DateTimeOffset? FailureStreakStartedAtUtc { get; private set; }
+
     public DateTimeOffset? LeaseUntilUtc { get; private set; }
 
     public Guid? LeaseToken { get; private set; }
@@ -56,11 +59,17 @@ public sealed class EndpointHealth
         if (result.IsSuccess)
         {
             ConsecutiveFailures = 0;
+            FailureStreakStartedAtUtc = null;
             LastFailureMessage = null;
             next = EndpointHealthState.Online;
         }
         else
         {
+            if (ConsecutiveFailures == 0)
+            {
+                FailureStreakStartedAtUtc = result.StartedAtUtc;
+            }
+
             ConsecutiveFailures++;
             LastFailureMessage = result.FailureMessage;
             next = ConsecutiveFailures >= threshold ? EndpointHealthState.Offline : State;
@@ -73,6 +82,7 @@ public sealed class EndpointHealth
     public void Reset(DateTimeOffset now)
     {
         ConsecutiveFailures = 0;
+        FailureStreakStartedAtUtc = null;
         LastScheduledStartedAtUtc = null;
         ChangeState(EndpointHealthState.Waiting, now);
     }

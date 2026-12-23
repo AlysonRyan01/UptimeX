@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { AuthResult, AuthUser } from '../features/auth/api/authApi';
 import type { EndpointDto } from '../features/endpoints/api/endpointsApi';
+import type { IncidentDto } from '../features/incidents/api/incidentsApi';
 import type { GroupDto } from '../features/groups/api/groupsApi';
 
 export const sampleEndpoint: EndpointDto = {
@@ -26,6 +27,49 @@ export const sampleEndpoint: EndpointDto = {
     lastStateChangedAt: '2026-12-22T10:05:00Z'
   }
 };
+
+export const sampleOpenIncident: IncidentDto = {
+  id: '55555555-5555-4555-8555-555555555555',
+  endpointId: '11111111-1111-4111-8111-111111111111',
+  endpointName: 'Health Check da API',
+  status: 'Open',
+  startedAt: '2026-12-22T10:00:00Z',
+  endedAt: null,
+  durationSeconds: 3725,
+  isOngoing: true,
+  monitoringPaused: false,
+  failureMessage: 'o destino não respondeu dentro do tempo limite',
+  description: null,
+  resolvedBy: null
+};
+
+export const sampleClosedIncident: IncidentDto = {
+  id: '66666666-6666-4666-8666-666666666666',
+  endpointId: '11111111-1111-4111-8111-111111111111',
+  endpointName: 'Health Check da API',
+  status: 'ResolvedAutomatically',
+  startedAt: '2026-12-21T08:00:00Z',
+  endedAt: '2026-12-21T08:30:00Z',
+  durationSeconds: 1800,
+  isOngoing: false,
+  monitoringPaused: false,
+  failureMessage: 'o destino respondeu com o código 500',
+  description: 'Causa: deploy com erro',
+  resolvedBy: null
+};
+
+export const sampleAvailability = {
+  from: '2026-12-21T12:00:00Z',
+  to: '2026-12-22T12:00:00Z',
+  availabilityPercent: 99.5,
+  incidentCount: 1,
+  downtimeSeconds: 432,
+  monitoredSeconds: 86400
+};
+
+export function incidentPage(items: IncidentDto[], page = 1, pageSize = 20, totalCount = items.length) {
+  return { items, page, pageSize, totalCount };
+}
 
 export const sampleGroup: GroupDto = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -84,6 +128,12 @@ export const handlers = [
       totalCount: 0,
       summary: { total: 0, successes: 0, failures: 0, successRate: null, averageResponseTimeMs: null }
     })
+  ),
+  http.get('*/api/v1/endpoints/:id/availability', () => HttpResponse.json(sampleAvailability)),
+  http.get('*/api/v1/incidents/availability', () => HttpResponse.json(sampleAvailability)),
+  http.get('*/api/v1/endpoints/:id/incidents', () => HttpResponse.json(incidentPage([]))),
+  http.get('*/api/v1/incidents', () =>
+    HttpResponse.json(incidentPage([sampleOpenIncident, sampleClosedIncident]))
   ),
   http.get('*/api/v1/endpoints', () =>
     HttpResponse.json({

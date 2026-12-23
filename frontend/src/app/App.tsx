@@ -43,6 +43,14 @@ export function App() {
                 >
                   Grupos
                 </NavLink>
+                <NavLink
+                  to="/incidents"
+                  className={({ isActive }) =>
+                    [styles.navLink, isActive ? styles.active : null].filter(Boolean).join(' ')
+                  }
+                >
+                  Incidentes
+                </NavLink>
               </nav>
               <div className={styles.userArea}>
                 <span className={styles.userName}>{user?.name}</span>

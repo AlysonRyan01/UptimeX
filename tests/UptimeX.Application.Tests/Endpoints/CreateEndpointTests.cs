@@ -12,6 +12,8 @@ public sealed class CreateEndpointTests
     private readonly InMemoryEndpointRepository _endpoints = new();
     private readonly InMemoryEndpointGroupRepository _groups = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly InMemoryIncidentRepository _incidents = new();
+    private readonly InMemoryEndpointPauseRepository _pauses = new();
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
 
     private CreateEndpointHandler CreateHandler() =>
@@ -19,6 +21,7 @@ public sealed class CreateEndpointTests
             new CreateEndpointValidator(),
             _endpoints,
             _groups,
+            _pauses,
             new FakeCurrentUser(_tenantId),
             _unitOfWork,
             _time);

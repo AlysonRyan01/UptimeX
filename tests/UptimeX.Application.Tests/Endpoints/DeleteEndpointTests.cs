@@ -14,11 +14,13 @@ public sealed class DeleteEndpointTests
     private readonly Guid _tenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private readonly InMemoryEndpointRepository _endpoints = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly InMemoryIncidentRepository _incidents = new();
     private readonly FixedTimeProvider _time = new(Now);
 
     private DeleteEndpointHandler CreateHandler() =>
         new(
             _endpoints,
+            _incidents,
             new FakeCurrentUser(_tenantId),
             _unitOfWork,
             _time);

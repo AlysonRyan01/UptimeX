@@ -250,6 +250,10 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("consecutive_failures");
 
+                    b.Property<DateTimeOffset?>("FailureStreakStartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("failure_streak_started_at_utc");
+
                     b.Property<DateTimeOffset?>("LastCheckStartedAtUtc")
                         .HasColumnType("timestamptz")
                         .HasColumnName("last_check_started_at_utc");
@@ -304,6 +308,119 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_endpoint_health_tenant");
 
                     b.ToTable("endpoint_health", (string)null);
+                });
+
+            modelBuilder.Entity("UptimeX.Domain.Entities.EndpointPause", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("ended_at_utc");
+
+                    b.Property<Guid>("EndpointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endpoint_id");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_EndpointPauses");
+
+                    b.HasIndex("EndpointId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_endpoint_pauses_open")
+                        .HasFilter("ended_at_utc IS NULL");
+
+                    b.HasIndex("TenantId", "EndpointId", "StartedAtUtc")
+                        .HasDatabaseName("IX_endpoint_pauses_tenant_endpoint_started");
+
+                    b.ToTable("endpoint_pauses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_endpoint_pauses_end_after_start", "ended_at_utc IS NULL OR ended_at_utc >= started_at_utc");
+                        });
+                });
+
+            modelBuilder.Entity("UptimeX.Domain.Entities.Incident", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("ended_at_utc");
+
+                    b.Property<Guid>("EndpointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endpoint_id");
+
+                    b.Property<string>("FailureMessage")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("failure_message");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_Incidents");
+
+                    b.HasIndex("EndpointId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_incidents_open_endpoint")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("TenantId", "StartedAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_incidents_tenant_open")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("TenantId", "EndpointId", "StartedAtUtc")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("IX_incidents_tenant_endpoint_started");
+
+                    b.HasIndex("TenantId", "StartedAtUtc", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("IX_incidents_tenant_started");
+
+                    b.ToTable("incidents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_incidents_closed_has_end", "(status = 'Open') = (ended_at_utc IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("UptimeX.Domain.Entities.Organization", b =>

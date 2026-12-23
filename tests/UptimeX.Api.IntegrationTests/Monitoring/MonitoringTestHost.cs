@@ -246,9 +246,108 @@ public sealed class MonitoringTestHost : IAsyncDisposable
         return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
+    public async Task<int> CountIncidentsAsync(Guid endpointId, string? status = null)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM incidents WHERE endpoint_id = @id AND (@status::text IS NULL OR status = @status::text)",
+            connection);
+        command.Parameters.AddWithValue("id", endpointId);
+        command.Parameters.AddWithValue("status", (object?)status ?? DBNull.Value);
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
+    public async Task<IReadOnlyList<(Guid Id, string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt)>> GetIncidentsAsync(Guid endpointId)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT id, status, started_at_utc, ended_at_utc FROM incidents WHERE endpoint_id = @id ORDER BY started_at_utc, id",
+            connection);
+        command.Parameters.AddWithValue("id", endpointId);
+        await using var reader = await command.ExecuteReaderAsync();
+        var items = new List<(Guid, string, DateTimeOffset, DateTimeOffset?)>();
+        while (await reader.ReadAsync())
+        {
+            items.Add((
+                reader.GetGuid(0),
+                reader.GetString(1),
+                reader.GetFieldValue<DateTimeOffset>(2),
+                reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3)));
+        }
+
+        return items;
+    }
+
+    /// <summary>Insere um incidente diretamente (para testes de consulta e carga).</summary>
+    public async Task<Guid> SeedIncidentAsync(
+        Guid tenantId,
+        Guid endpointId,
+        DateTimeOffset startedAt,
+        DateTimeOffset? endedAt,
+        string? status = null,
+        string? description = null)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO incidents (id, tenant_id, endpoint_id, status, started_at_utc, ended_at_utc, failure_message, description, created_at_utc)
+            VALUES (@id, @tenant, @endpoint, @status, @started, @ended, 'destino indisponível', @description, @started)
+            """,
+            connection);
+        var id = Guid.CreateVersion7();
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("tenant", tenantId);
+        command.Parameters.AddWithValue("endpoint", endpointId);
+        command.Parameters.AddWithValue("status", status ?? (endedAt is null ? "Open" : "ResolvedAutomatically"));
+        command.Parameters.AddWithValue("started", startedAt);
+        command.Parameters.AddWithValue("ended", (object?)endedAt ?? DBNull.Value);
+        command.Parameters.AddWithValue("description", (object?)description ?? DBNull.Value);
+        await command.ExecuteNonQueryAsync();
+        return id;
+    }
+
+    /// <summary>Ajusta a data de criação do endpoint (os cenários de disponibilidade precisam de endpoints "antigos").</summary>
+    public async Task SetEndpointCreatedAsync(Guid endpointId, DateTimeOffset createdAt)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("UPDATE endpoints SET created_at_utc = @created WHERE id = @id", connection);
+        command.Parameters.AddWithValue("created", createdAt);
+        command.Parameters.AddWithValue("id", endpointId);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Insere uma pausa diretamente.</summary>
+    public async Task SeedPauseAsync(Guid tenantId, Guid endpointId, DateTimeOffset startedAt, DateTimeOffset? endedAt)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "INSERT INTO endpoint_pauses (id, tenant_id, endpoint_id, started_at_utc, ended_at_utc) VALUES (@id, @tenant, @endpoint, @started, @ended)",
+            connection);
+        command.Parameters.AddWithValue("id", Guid.CreateVersion7());
+        command.Parameters.AddWithValue("tenant", tenantId);
+        command.Parameters.AddWithValue("endpoint", endpointId);
+        command.Parameters.AddWithValue("started", startedAt);
+        command.Parameters.AddWithValue("ended", (object?)endedAt ?? DBNull.Value);
+        await command.ExecuteNonQueryAsync();
+    }
+
     public async ValueTask DisposeAsync()
     {
         Factory?.Dispose();
+
+        // Cada host tem um banco isolado (e portanto um pool próprio); sem limpar, as conexões ociosas
+        // se acumulam entre os testes e esgotam o max_connections do PostgreSQL.
+        if (ConnectionString.Length > 0)
+        {
+            await using var connection = new NpgsqlConnection(ConnectionString);
+            NpgsqlConnection.ClearPool(connection);
+        }
+
         if (Target is not null)
         {
             await Target.DisposeAsync();

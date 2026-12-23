@@ -16,6 +16,8 @@ public sealed class UpdateAndStatusEndpointTests
     private readonly InMemoryEndpointGroupRepository _groups = new();
     private readonly InMemoryEndpointHealthRepository _health = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly InMemoryIncidentRepository _incidents = new();
+    private readonly InMemoryEndpointPauseRepository _pauses = new();
     private readonly FixedTimeProvider _time = new(Now);
 
     private UpdateEndpointHandler CreateUpdateHandler() =>
@@ -33,6 +35,8 @@ public sealed class UpdateAndStatusEndpointTests
             new SetEndpointStatusValidator(),
             _endpoints,
             _health,
+            _incidents,
+            _pauses,
             new FakeCurrentUser(_tenantId),
             _unitOfWork,
             _time);

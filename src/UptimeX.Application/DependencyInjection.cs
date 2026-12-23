@@ -16,6 +16,11 @@ using UptimeX.Application.Endpoints.Commands.SetEndpointStatus;
 using UptimeX.Application.Endpoints.Commands.UpdateEndpoint;
 using UptimeX.Application.Endpoints.Queries.GetEndpointById;
 using UptimeX.Application.Endpoints.Queries.ListEndpoints;
+using UptimeX.Application.Incidents.Commands.ResolveIncident;
+using UptimeX.Application.Incidents.Commands.UpdateIncidentDescription;
+using UptimeX.Application.Incidents.Queries.GetAvailability;
+using UptimeX.Application.Incidents.Queries.GetIncident;
+using UptimeX.Application.Incidents.Queries.ListIncidents;
 using UptimeX.Application.Monitoring;
 using UptimeX.Application.Monitoring.Commands.PurgeOldChecks;
 using UptimeX.Application.Monitoring.Commands.RunCheck;
@@ -64,6 +69,17 @@ public static class DependencyInjection
         services.AddScoped<RetentionPurger>();
         services.AddScoped<ListChecksQueryValidator>();
         services.AddScoped<ListChecksHandler>();
+
+        services.AddScoped<ListIncidentsQueryValidator>();
+        services.AddScoped<ListIncidentsHandler>();
+        services.AddScoped<GetIncidentHandler>();
+        services.AddScoped<GetAvailabilityQueryValidator>();
+        services.AddScoped<GetEndpointAvailabilityHandler>();
+        services.AddScoped<GetOrganizationAvailabilityHandler>();
+        services.AddScoped<ResolveIncidentValidator>();
+        services.AddScoped<ResolveIncidentHandler>();
+        services.AddScoped<UpdateIncidentDescriptionValidator>();
+        services.AddScoped<UpdateIncidentDescriptionHandler>();
 
         return services;
     }

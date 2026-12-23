@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
         services.AddScoped<IEndpointHealthRepository, EndpointHealthRepository>();
         services.AddScoped<ICheckResultRepository, CheckResultRepository>();
+        services.AddScoped<IIncidentRepository, IncidentRepository>();
+        services.AddScoped<IEndpointPauseRepository, EndpointPauseRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
 

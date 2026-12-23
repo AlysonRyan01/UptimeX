@@ -22,6 +22,7 @@ public sealed class EndpointHealthConfiguration : IEntityTypeConfiguration<Endpo
         builder.Property(health => health.LastFailureMessage).HasColumnName("last_failure_message").HasMaxLength(CheckResult.MaxFailureMessageLength);
         builder.Property(health => health.LastStateChangedAtUtc).HasColumnName("last_state_changed_at_utc").HasColumnType("timestamptz");
         builder.Property(health => health.LastScheduledStartedAtUtc).HasColumnName("last_scheduled_started_at_utc").HasColumnType("timestamptz");
+        builder.Property(health => health.FailureStreakStartedAtUtc).HasColumnName("failure_streak_started_at_utc").HasColumnType("timestamptz");
         builder.Property(health => health.LeaseUntilUtc).HasColumnName("lease_until_utc").HasColumnType("timestamptz");
         builder.Property(health => health.LeaseToken).HasColumnName("lease_token");
 

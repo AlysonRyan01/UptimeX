@@ -11,6 +11,7 @@ public sealed class RunCheckHandler(
     IEndpointRepository endpointRepository,
     IEndpointHealthRepository healthRepository,
     ICheckResultRepository checkResultRepository,
+    IIncidentRepository incidentRepository,
     IEndpointProbe probe,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -26,6 +27,12 @@ public sealed class RunCheckHandler(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
+        }
+        catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
+        {
+            // Outro encerramento (por exemplo, resolução manual) ganhou a corrida: a transação foi revertida.
+            // A trava expira sozinha e o endpoint é verificado de novo, já com o incidente encerrado.
+            logger?.LogWarning("CheckDiscardedConflict endpoint {EndpointId}", work.EndpointId);
         }
         catch (Exception exception)
         {
@@ -125,6 +132,7 @@ public sealed class RunCheckHandler(
         var previousState = health.State;
         checkResultRepository.Add(result);
         health.RecordResult(result, options.FailureThreshold);
+        var incidentChange = await ApplyIncidentAsync(work, health, previousState, result, cancellationToken);
         health.ReleaseLease(work.LeaseToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -144,6 +152,59 @@ public sealed class RunCheckHandler(
                 previousState,
                 health.State);
         }
+
+        if (incidentChange is { } change)
+        {
+            if (change.Status == IncidentStatus.Open)
+            {
+                logger?.LogInformation(
+                    "IncidentOpened incident {IncidentId} endpoint {EndpointId}",
+                    change.IncidentId,
+                    work.EndpointId);
+            }
+            else
+            {
+                logger?.LogInformation(
+                    "IncidentClosed incident {IncidentId} endpoint {EndpointId} status {Status}",
+                    change.IncidentId,
+                    work.EndpointId,
+                    change.Status);
+            }
+        }
+    }
+
+    private readonly record struct IncidentChange(Guid IncidentId, IncidentStatus Status);
+
+    /// <summary>Abre ou encerra o incidente na mesma unidade de trabalho da verificação (R1).</summary>
+    private async Task<IncidentChange?> ApplyIncidentAsync(
+        CheckWork work,
+        EndpointHealth health,
+        EndpointHealthState previousState,
+        CheckResult result,
+        CancellationToken cancellationToken)
+    {
+        if (previousState != EndpointHealthState.Offline && health.State == EndpointHealthState.Offline)
+        {
+            var incident = Incident.Open(
+                work.TenantId,
+                work.EndpointId,
+                health.FailureStreakStartedAtUtc ?? result.StartedAtUtc,
+                result.FailureMessage,
+                timeProvider.GetUtcNow());
+            incidentRepository.Add(incident);
+            return new IncidentChange(incident.Id, incident.Status);
+        }
+
+        if (previousState == EndpointHealthState.Offline && health.State == EndpointHealthState.Online)
+        {
+            var open = await incidentRepository.GetOpenByEndpointAsync(work.TenantId, work.EndpointId, cancellationToken);
+            if (open is not null && open.ResolveAutomatically(result.StartedAtUtc).IsSuccess)
+            {
+                return new IncidentChange(open.Id, open.Status);
+            }
+        }
+
+        return null;
     }
 
     private async Task RecordInternalErrorAsync(CheckWork work)

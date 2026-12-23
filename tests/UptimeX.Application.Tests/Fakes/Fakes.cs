@@ -337,3 +337,88 @@ public sealed class FakeCheckQueue : ICheckQueue
         return true;
     }
 }
+
+public sealed class InMemoryIncidentRepository : IIncidentRepository
+{
+    public List<Incident> All { get; } = [];
+
+    /// <summary>Endpoints usados para montar as visões (nome e situação ativa).</summary>
+    public InMemoryEndpointRepository? Endpoints { get; set; }
+
+    public Dictionary<Guid, string> UserNames { get; } = [];
+
+    public void Add(Incident incident) => All.Add(incident);
+
+    public Task<Incident?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(All.FirstOrDefault(item => item.TenantId == tenantId && item.Id == id));
+
+    public Task<Incident?> GetOpenByEndpointAsync(Guid tenantId, Guid endpointId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(All.FirstOrDefault(item =>
+            item.TenantId == tenantId && item.EndpointId == endpointId && item.IsOpen));
+
+    public Task<IncidentView?> GetViewAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(All.Where(item => item.TenantId == tenantId && item.Id == id).Select(ToView).FirstOrDefault());
+
+    public Task<IncidentViewPage> ListAsync(
+        Guid tenantId,
+        IncidentListFilter filter,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = All.Where(item => item.TenantId == tenantId);
+        if (filter.EndpointId.HasValue)
+        {
+            query = query.Where(item => item.EndpointId == filter.EndpointId.Value);
+        }
+
+        if (filter.IsOpen.HasValue)
+        {
+            query = query.Where(item => item.IsOpen == filter.IsOpen.Value);
+        }
+
+        if (filter.From.HasValue)
+        {
+            query = query.Where(item => item.EndedAtUtc is null || item.EndedAtUtc >= filter.From.Value);
+        }
+
+        if (filter.To.HasValue)
+        {
+            query = query.Where(item => item.StartedAtUtc <= filter.To.Value);
+        }
+
+        var ordered = query.OrderByDescending(item => item.StartedAtUtc).ThenByDescending(item => item.Id).ToList();
+        var items = ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(ToView).ToList();
+        return Task.FromResult(new IncidentViewPage(items, ordered.Count));
+    }
+
+    public List<EndpointAvailabilityRow> AvailabilityRows { get; } = [];
+
+    public Task<IReadOnlyList<EndpointAvailabilityRow>> GetAvailabilityAsync(
+        Guid tenantId,
+        Guid? endpointId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<EndpointAvailabilityRow>>(
+            AvailabilityRows.Where(row => endpointId is null || row.EndpointId == endpointId).ToList());
+
+    private IncidentView ToView(Incident incident)
+    {
+        var endpoint = Endpoints?.AllEndpoints.FirstOrDefault(item => item.Id == incident.EndpointId);
+        string? resolver = incident.ResolvedByUserId is { } userId && UserNames.TryGetValue(userId, out var name) ? name : null;
+        return new IncidentView(incident, endpoint?.Name ?? "endpoint", endpoint?.IsActive ?? true, resolver);
+    }
+}
+
+public sealed class InMemoryEndpointPauseRepository : IEndpointPauseRepository
+{
+    public List<EndpointPause> All { get; } = [];
+
+    public void Add(EndpointPause pause) => All.Add(pause);
+
+    public Task<EndpointPause?> GetOpenAsync(Guid tenantId, Guid endpointId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(All.FirstOrDefault(item =>
+            item.TenantId == tenantId && item.EndpointId == endpointId && item.EndedAtUtc is null));
+}

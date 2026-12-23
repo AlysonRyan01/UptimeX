@@ -12,6 +12,7 @@ public sealed class CreateEndpointHandler(
     CreateEndpointValidator validator,
     IEndpointRepository endpointRepository,
     IEndpointGroupRepository groupRepository,
+    IEndpointPauseRepository pauseRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -62,6 +63,12 @@ public sealed class CreateEndpointHandler(
         }
 
         endpointRepository.Add(endpointResult.Value);
+        if (!endpointResult.Value.IsActive)
+        {
+            pauseRepository.Add(
+                EndpointPause.Start(currentUser.TenantId, endpointResult.Value.Id, endpointResult.Value.CreatedAtUtc));
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(EndpointDto.FromEntity(endpointResult.Value, groupSummary));

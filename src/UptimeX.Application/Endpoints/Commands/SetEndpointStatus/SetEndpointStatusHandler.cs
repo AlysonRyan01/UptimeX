@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Logging;
 using UptimeX.Application.Abstractions;
 using UptimeX.Application.Common;
 using UptimeX.Application.Endpoints.Dtos;
 using UptimeX.Domain.Common;
+using UptimeX.Domain.Entities;
 using UptimeX.Domain.Repositories;
 
 namespace UptimeX.Application.Endpoints.Commands.SetEndpointStatus;
@@ -10,9 +12,12 @@ public sealed class SetEndpointStatusHandler(
     SetEndpointStatusValidator validator,
     IEndpointRepository endpointRepository,
     IEndpointHealthRepository healthRepository,
+    IIncidentRepository incidentRepository,
+    IEndpointPauseRepository pauseRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<SetEndpointStatusHandler>? logger = null)
 {
     public async Task<Result<EndpointDto>> HandleAsync(
         SetEndpointStatusCommand command,
@@ -43,12 +48,39 @@ public sealed class SetEndpointStatusHandler(
         }
 
         var health = await healthRepository.GetAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
-        if (!wasActive && endpoint.IsActive)
+        Incident? closedIncident = null;
+
+        if (wasActive && !endpoint.IsActive)
+        {
+            pauseRepository.Add(EndpointPause.Start(currentUser.TenantId, endpoint.Id, now));
+        }
+        else if (!wasActive && endpoint.IsActive)
         {
             health?.Reset(now);
+
+            var pause = await pauseRepository.GetOpenAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
+            pause?.End(now);
+
+            var incident = await incidentRepository.GetOpenByEndpointAsync(
+                currentUser.TenantId,
+                endpoint.Id,
+                cancellationToken);
+            if (incident is not null && incident.CloseByReactivation(now).IsSuccess)
+            {
+                closedIncident = incident;
+            }
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (closedIncident is not null)
+        {
+            logger?.LogInformation(
+                "IncidentClosed incident {IncidentId} endpoint {EndpointId} status {Status}",
+                closedIncident.Id,
+                endpoint.Id,
+                closedIncident.Status);
+        }
 
         return Result.Success(EndpointDto.FromEntity(endpoint, health));
     }

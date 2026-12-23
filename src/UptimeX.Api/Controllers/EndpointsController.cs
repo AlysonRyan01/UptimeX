@@ -11,6 +11,9 @@ using UptimeX.Application.Endpoints.Queries.GetEndpointById;
 using UptimeX.Application.Endpoints.Queries.ListEndpoints;
 using UptimeX.Application.Monitoring.Commands.RunManualCheck;
 using UptimeX.Application.Monitoring.Dtos;
+using UptimeX.Application.Incidents.Dtos;
+using UptimeX.Application.Incidents.Queries.GetAvailability;
+using UptimeX.Application.Incidents.Queries.ListIncidents;
 using UptimeX.Application.Monitoring.Queries.ListChecks;
 using Microsoft.AspNetCore.RateLimiting;
 using UptimeX.Shared;
@@ -28,7 +31,9 @@ public sealed class EndpointsController(
     SetEndpointStatusHandler setEndpointStatusHandler,
     DeleteEndpointHandler deleteEndpointHandler,
     ListChecksHandler listChecksHandler,
-    RunManualCheckHandler runManualCheckHandler) : ControllerBase
+    RunManualCheckHandler runManualCheckHandler,
+    ListIncidentsHandler listIncidentsHandler,
+    GetEndpointAvailabilityHandler endpointAvailabilityHandler) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<EndpointDto>), StatusCodes.Status200OK)]
@@ -167,6 +172,45 @@ public sealed class EndpointsController(
             cancellationToken);
 
         return history.ToActionResult(this);
+    }
+
+    [HttpGet("{id:guid}/incidents")]
+    [ProducesResponseType(typeof(IncidentPageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListIncidents(
+        Guid id,
+        [FromQuery] string? status,
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        CancellationToken cancellationToken)
+    {
+        var result = await listIncidentsHandler.HandleForEndpointAsync(
+            new ListIncidentsQuery(id, status, from, to, page, pageSize),
+            cancellationToken);
+
+        return result.ToActionResult(this);
+    }
+
+    [HttpGet("{id:guid}/availability")]
+    [ProducesResponseType(typeof(AvailabilityDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Availability(
+        Guid id,
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        CancellationToken cancellationToken)
+    {
+        var result = await endpointAvailabilityHandler.HandleAsync(
+            new GetAvailabilityQuery(id, from, to),
+            cancellationToken);
+
+        return result.ToActionResult(this);
     }
 
     [HttpPost("{id:guid}/checks")]

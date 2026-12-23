@@ -83,7 +83,9 @@ public sealed class OpenApiContractTests(DatabaseFixture fixture)
             Expected.Count,
             paths.EnumerateObject().Count(path =>
                 !path.Name.StartsWith("/api/v1/auth/", StringComparison.Ordinal)
-                && !path.Name.EndsWith("/checks", StringComparison.Ordinal)));
+                && !path.Name.EndsWith("/checks", StringComparison.Ordinal)
+                && !path.Name.Contains("/incidents", StringComparison.Ordinal)
+                && !path.Name.EndsWith("/availability", StringComparison.Ordinal)));
 
         var endpointsGet = paths.GetProperty("/api/v1/endpoints").GetProperty("get");
         var queryParameters = endpointsGet.GetProperty("parameters")

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../test/server';
 import { renderApp } from '../../../test/renderApp';
-import { sampleEndpoint } from '../../../test/handlers';
+import { incidentPage, sampleClosedIncident, sampleEndpoint, sampleOpenIncident } from '../../../test/handlers';
 
 describe('EndpointDetailsPage', () => {
   it('exibe todos os campos de configuração do endpoint', async () => {
@@ -116,5 +116,39 @@ describe('EndpointDetailsPage - monitoramento', () => {
     expect(await screen.findByText('Estado atual')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verificar agora' })).toBeDisabled();
     expect(screen.getAllByText('Pausado').length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('EndpointDetailsPage - incidentes', () => {
+  it('destaca o incidente em andamento e mostra o histórico de incidentes', async () => {
+    server.use(
+      http.get(`*/api/v1/endpoints/${sampleEndpoint.id}`, () => HttpResponse.json(sampleEndpoint)),
+      http.get(`*/api/v1/endpoints/${sampleEndpoint.id}/incidents`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get('status');
+        return HttpResponse.json(
+          status === 'open'
+            ? incidentPage([sampleOpenIncident])
+            : incidentPage([sampleOpenIncident, sampleClosedIncident])
+        );
+      })
+    );
+
+    renderApp([`/endpoints/${sampleEndpoint.id}`]);
+
+    expect(await screen.findByText('Incidente em andamento')).toBeInTheDocument();
+    expect(await screen.findByText('Histórico de incidentes')).toBeInTheDocument();
+    expect(await screen.findByText('Resolvido automaticamente')).toBeInTheDocument();
+  });
+
+  it('não destaca nada quando não há incidente em andamento', async () => {
+    server.use(
+      http.get(`*/api/v1/endpoints/${sampleEndpoint.id}`, () => HttpResponse.json(sampleEndpoint))
+    );
+
+    renderApp([`/endpoints/${sampleEndpoint.id}`]);
+
+    expect(await screen.findByText('Histórico de incidentes')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum incidente registrado')).toBeInTheDocument();
+    expect(screen.queryByText('Incidente em andamento')).not.toBeInTheDocument();
   });
 });

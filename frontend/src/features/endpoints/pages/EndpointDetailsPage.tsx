@@ -7,6 +7,8 @@ import { getErrorMessage } from '../../../lib/http/errors';
 import { ApiError } from '../../../lib/http/problemDetails';
 import pageStyles from '../../../styles/page.module.css';
 import { CheckHistory } from '../components/CheckHistory';
+import { EndpointIncidents } from '../../incidents/components/EndpointIncidents';
+import { AvailabilityCard } from '../../incidents/components/AvailabilityCard';
 import { EndpointActions } from '../components/EndpointActions';
 import { EndpointHealthCard } from '../components/EndpointHealthCard';
 import { EndpointStatusBadge } from '../components/EndpointStatusBadge';
@@ -168,6 +170,10 @@ export function EndpointDetailsPage() {
           </dl>
         </div>
       </div>
+
+      <AvailabilityCard endpointId={endpoint.id} />
+
+      <EndpointIncidents endpointId={endpoint.id} />
 
       <CheckHistory endpointId={endpoint.id} fastRefresh={fastRefresh} />
     </section>

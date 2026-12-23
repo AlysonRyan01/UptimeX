@@ -35,7 +35,7 @@ public sealed class MonitoringHandlerTests
     }
 
     private RunCheckHandler CheckHandler() =>
-        new(_endpoints, _health, _checks, _probe, _unit, _time, _options);
+        new(_endpoints, _health, _checks, new InMemoryIncidentRepository(), _probe, _unit, _time, _options);
 
     private static CheckWork Work(Endpoint endpoint, CheckOrigin origin = CheckOrigin.Automatic) =>
         new(endpoint.Id, endpoint.TenantId, Guid.NewGuid(), origin);
@@ -316,7 +316,7 @@ public sealed class ReactivationResetTests
         health.Add(row);
         var handler = new UptimeX.Application.Endpoints.Commands.SetEndpointStatus.SetEndpointStatusHandler(
             new UptimeX.Application.Endpoints.Commands.SetEndpointStatus.SetEndpointStatusValidator(),
-            endpoints, health, new FakeCurrentUser(_tenant), new FakeUnitOfWork(), new FixedTimeProvider(Now));
+            endpoints, health, new InMemoryIncidentRepository(), new InMemoryEndpointPauseRepository(), new FakeCurrentUser(_tenant), new FakeUnitOfWork(), new FixedTimeProvider(Now));
 
         var paused = await handler.HandleAsync(new(endpoint.Id, false));
         Assert.Equal(EndpointHealthState.Paused, paused.Value.Health.State);
