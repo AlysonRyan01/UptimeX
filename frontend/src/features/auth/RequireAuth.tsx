@@ -34,7 +34,7 @@ export function PublicOnly() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/endpoints" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;

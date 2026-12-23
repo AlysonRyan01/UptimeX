@@ -78,6 +78,23 @@ public sealed class EndpointRepository(AppDbContext dbContext) : IEndpointReposi
         return new PagedResult<Endpoint>(items, page, pageSize, totalItems, totalPages);
     }
 
+    public async Task<EndpointStateCounts> CountByStateAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var endpoints = dbContext.Endpoints
+            .AsNoTracking()
+            .Where(endpoint => endpoint.TenantId == tenantId && !endpoint.IsDeleted);
+
+        var total = await endpoints.CountAsync(cancellationToken);
+        var paused = await ApplyState(endpoints, EndpointHealthState.Paused).CountAsync(cancellationToken);
+        var online = await ApplyState(endpoints, EndpointHealthState.Online).CountAsync(cancellationToken);
+        var offline = await ApplyState(endpoints, EndpointHealthState.Offline).CountAsync(cancellationToken);
+
+        // Aguardando é o restante, para a soma sempre fechar com o total.
+        return new EndpointStateCounts(online, offline, Math.Max(0, total - paused - online - offline), paused);
+    }
+
     public void Add(Endpoint endpoint) => dbContext.Endpoints.Add(endpoint);
 
     public async Task<IReadOnlyList<Endpoint>> GetByGroupAsync(

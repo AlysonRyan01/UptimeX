@@ -10,6 +10,7 @@ public sealed class DeleteEndpointHandler(
     IIncidentRepository incidentRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider,
     ILogger<DeleteEndpointHandler>? logger = null)
 {
@@ -41,6 +42,7 @@ public sealed class DeleteEndpointHandler(
         var closed = incident is not null && incident.CloseByDeletion(now).IsSuccess;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        dashboardNotifier.Changed(currentUser.TenantId);
 
         if (closed)
         {

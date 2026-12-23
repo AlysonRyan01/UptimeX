@@ -1,34 +1,44 @@
+/*
+ * Identidade visual adaptada do Horizon UI (https://github.com/horizon-ui),
+ * Copyright (c) 2023 Horizon UI, licença MIT. Ver specs/006-dashboard/design.md.
+ */
 :root {
   color-scheme: light;
-  --color-bg: #f4f6fb;
+  --color-bg: #f4f7fe;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-text: #0f172a;
-  --color-text-muted: #64748b;
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-soft: #eef2ff;
-  --color-success: #15803d;
-  --color-success-soft: #dcfce7;
-  --color-danger: #b91c1c;
-  --color-danger-hover: #991b1b;
-  --color-danger-soft: #fee2e2;
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3c7;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.12);
-  --font-sans: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --color-surface-muted: #f8f9fe;
+  --color-border: #e9edf7;
+  --color-border-strong: #e0e5f2;
+  --color-text: #1b254b;
+  --color-text-muted: #66729e;
+  --color-primary: #422afb;
+  --color-primary-hover: #3311db;
+  --color-primary-soft: #efebff;
+  --color-success: #016b44;
+  --color-success-soft: #e1fff4;
+  --color-success-strong: #01935d;
+  --color-danger: #c71414;
+  --color-danger-hover: #891010;
+  --color-danger-soft: #fce8e8;
+  --color-danger-border: #f4a4a4;
+  --color-warning: #855000;
+  --color-warning-soft: #fff1db;
+  --color-on-primary: #ffffff;
+  --color-backdrop: rgba(11, 20, 55, 0.45);
+  --color-focus-ring: rgba(66, 42, 251, 0.18);
+  --color-header: rgba(244, 247, 254, 0.82);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 14px 17px 40px 4px rgba(112, 144, 176, 0.08);
+  --shadow-md: 14px 17px 40px 4px rgba(112, 144, 176, 0.18);
+  --font-sans: 'DM Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
+  --space-5: 20px;
   --space-6: 32px;
-  --header-height: 64px;
-  --content-width: 1180px;
+  --sidebar-width: 290px;
+  --content-width: 1440px;
 }

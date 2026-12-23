@@ -34,10 +34,10 @@ public sealed class EndpointLifecycleIncidentTests
     }
 
     private SetEndpointStatusHandler Status() =>
-        new(new SetEndpointStatusValidator(), _endpoints, _health, _incidents, _pauses, new FakeCurrentUser(_tenant), _unit, _time);
+        new(new SetEndpointStatusValidator(), _endpoints, _health, _incidents, _pauses, new FakeCurrentUser(_tenant), _unit, new FakeDashboardNotifier(), _time);
 
     private DeleteEndpointHandler Delete() =>
-        new(_endpoints, _incidents, new FakeCurrentUser(_tenant), _unit, _time);
+        new(_endpoints, _incidents, new FakeCurrentUser(_tenant), _unit, new FakeDashboardNotifier(), _time);
 
     [Fact]
     public async Task Deactivating_AddsPause_AndKeepsIncidentOpen()
@@ -114,7 +114,7 @@ public sealed class EndpointLifecycleIncidentTests
     public async Task CreatingInactiveEndpoint_AddsOpenPause_ButActiveOneDoesNot()
     {
         var handler = new CreateEndpointHandler(
-            new CreateEndpointValidator(), _endpoints, new InMemoryEndpointGroupRepository(), _pauses, new FakeCurrentUser(_tenant), _unit, _time);
+            new CreateEndpointValidator(), _endpoints, new InMemoryEndpointGroupRepository(), _pauses, new FakeCurrentUser(_tenant), _unit, new FakeDashboardNotifier(), _time);
 
         var inactive = await handler.HandleAsync(new("a", "https://a.exemplo.com", "GET", 60, 10, [200], false, null));
         var active = await handler.HandleAsync(new("b", "https://b.exemplo.com", "GET", 60, 10, [200], true, null));

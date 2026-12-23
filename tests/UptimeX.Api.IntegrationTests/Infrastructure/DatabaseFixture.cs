@@ -77,7 +77,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 }
 
 [CollectionDefinition("api")]
-public sealed class ApiCollection : ICollectionFixture<DatabaseFixture>, ICollectionFixture<RabbitMqFixture>;
+public sealed class ApiCollection : ICollectionFixture<DatabaseFixture>, ICollectionFixture<RabbitMqFixture>, ICollectionFixture<RedisFixture>;
 
 public sealed class ApiWebApplicationFactory(string connectionString) : WebApplicationFactory<Program>
 {

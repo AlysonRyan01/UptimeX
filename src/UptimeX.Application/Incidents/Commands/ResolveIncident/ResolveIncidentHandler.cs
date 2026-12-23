@@ -42,6 +42,7 @@ public sealed class ResolveIncidentHandler(
     NotificationPlanner notificationPlanner,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider,
     ILogger<ResolveIncidentHandler>? logger = null)
 {
@@ -78,6 +79,8 @@ public sealed class ResolveIncidentHandler(
         {
             return Result.Failure<IncidentDto>(Incident.AlreadyClosed);
         }
+
+        dashboardNotifier.Changed(currentUser.TenantId);
 
         logger?.LogInformation(
             "IncidentClosed incident {IncidentId} endpoint {EndpointId} status {Status}",

@@ -27,7 +27,7 @@ public sealed class UpdateAndStatusEndpointTests
             _groups,
             _health,
             new FakeCurrentUser(_tenantId),
-            _unitOfWork,
+            _unitOfWork, new FakeDashboardNotifier(),
             _time);
 
     private SetEndpointStatusHandler CreateStatusHandler() =>
@@ -38,7 +38,7 @@ public sealed class UpdateAndStatusEndpointTests
             _incidents,
             _pauses,
             new FakeCurrentUser(_tenantId),
-            _unitOfWork,
+            _unitOfWork, new FakeDashboardNotifier(),
             _time);
 
     [Fact]

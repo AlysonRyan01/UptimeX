@@ -22,7 +22,7 @@ public sealed class DeleteEndpointTests
             _endpoints,
             _incidents,
             new FakeCurrentUser(_tenantId),
-            _unitOfWork,
+            _unitOfWork, new FakeDashboardNotifier(),
             _time);
 
     [Fact]

@@ -15,6 +15,7 @@ public sealed class CreateEndpointHandler(
     IEndpointPauseRepository pauseRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider)
 {
     public async Task<Result<EndpointDto>> HandleAsync(
@@ -70,6 +71,7 @@ public sealed class CreateEndpointHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        dashboardNotifier.Changed(currentUser.TenantId);
 
         return Result.Success(EndpointDto.FromEntity(endpointResult.Value, groupSummary));
     }

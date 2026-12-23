@@ -75,6 +75,17 @@ public static class JwtAuthenticationExtensions
 
                 options.Events = new JwtBearerEvents
                 {
+                    // WebSocket não envia Authorization: o token vem na query, aceito somente nos hubs.
+                    OnMessageReceived = context =>
+                    {
+                        if (context.HttpContext.Request.Path.StartsWithSegments("/hubs")
+                            && context.Request.Query["access_token"] is { Count: > 0 } token)
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
                     OnTokenValidated = ValidateSessionAsync,
                     OnChallenge = WriteUnauthorizedProblemAsync
                 };

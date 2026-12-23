@@ -18,6 +18,25 @@ export function setAuthToken(token: string | null): void {
   authToken = token;
 }
 
+function expiresWithin(token: string, seconds: number): boolean {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+    return typeof exp === 'number' && exp * 1000 - Date.now() < seconds * 1000;
+  } catch {
+    return false;
+  }
+}
+
+/** Access token para conexões fora do `fetch` (hub em tempo real), renovado antes se estiver vencendo. */
+export async function getFreshAuthToken(): Promise<string> {
+  if (authToken && expiresWithin(authToken, 30)) {
+    await refreshOnce();
+  }
+
+  return authToken ?? '';
+}
+
 interface AuthHandlers {
   /** Tenta renovar a sessão; resolve `true` quando um novo access token já foi aplicado. */
   refresh: () => Promise<boolean>;

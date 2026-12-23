@@ -14,6 +14,7 @@ public sealed class UpdateEndpointHandler(
     IEndpointHealthRepository healthRepository,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    IDashboardNotifier dashboardNotifier,
     TimeProvider timeProvider)
 {
     public async Task<Result<EndpointDto>> HandleAsync(
@@ -70,6 +71,7 @@ public sealed class UpdateEndpointHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        dashboardNotifier.Changed(currentUser.TenantId);
 
         var health = await healthRepository.GetAsync(currentUser.TenantId, endpoint.Id, cancellationToken);
         return Result.Success(EndpointDto.FromEntity(endpoint, groupSummary, health));

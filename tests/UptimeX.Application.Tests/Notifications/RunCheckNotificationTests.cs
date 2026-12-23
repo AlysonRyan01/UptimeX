@@ -19,7 +19,7 @@ public sealed class RunCheckNotificationTests
     private readonly FakeEndpointProbe _probe = new();
 
     private RunCheckHandler Handler() =>
-        new(_kit.Endpoints, _health, _checks, _kit.Incidents, _kit.Planner, _probe, _kit.Unit, _kit.Time, new MonitoringOptions());
+        new(_kit.Endpoints, _health, _checks, _kit.Incidents, _kit.Planner, _probe, _kit.Unit, new FakeDashboardNotifier(), _kit.Time, new MonitoringOptions());
 
     private async Task CheckAsync(Endpoint endpoint, ProbeOutcome outcome)
     {
@@ -134,7 +134,7 @@ public sealed class RunCheckNotificationTests
             _kit.Incidents,
             _kit.Planner,
             new FakeCurrentUser(_kit.Tenant, user.Id),
-            _kit.Unit,
+            _kit.Unit, new FakeDashboardNotifier(),
             _kit.Time);
 
         var result = await handler.HandleAsync(new ResolveIncidentCommand(incident.Id, "causa raiz"));
@@ -151,7 +151,7 @@ public sealed class RunCheckNotificationTests
         var incident = _kit.OpenIncident(_kit.AddEndpoint());
         _kit.AddNotification(incident, user).MarkSent(_kit.Time.Now);
         var handler = new ResolveIncidentHandler(
-            new ResolveIncidentValidator(), _kit.Incidents, _kit.Planner, new FakeCurrentUser(_kit.Tenant, user.Id), _kit.Unit, _kit.Time);
+            new ResolveIncidentValidator(), _kit.Incidents, _kit.Planner, new FakeCurrentUser(_kit.Tenant, user.Id), _kit.Unit, new FakeDashboardNotifier(), _kit.Time);
 
         var result = await handler.HandleAsync(new ResolveIncidentCommand(incident.Id, "  "));
 

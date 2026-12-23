@@ -82,6 +82,12 @@ namespace UptimeX.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true)
                         .HasDatabaseName("IX_check_results_endpoint_started");
 
+                    b.HasIndex("TenantId", "StartedAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_check_results_tenant_started");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "StartedAtUtc"), new[] { "EndpointId", "ResponseTimeMs" });
+
                     b.HasIndex("EndpointId", "IsSuccess", "StartedAtUtc")
                         .IsDescending(false, false, true)
                         .HasDatabaseName("IX_check_results_endpoint_success_started");

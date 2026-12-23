@@ -33,6 +33,10 @@ public sealed class OpenApiContractTests(DatabaseFixture fixture)
             {
                 ["put"] = ["200", "400", "401", "404", "409"],
                 ["delete"] = ["204", "401", "404"]
+            },
+            ["/api/v1/dashboard"] = new Dictionary<string, string[]>
+            {
+                ["get"] = ["200", "400", "401"]
             }
         };
 

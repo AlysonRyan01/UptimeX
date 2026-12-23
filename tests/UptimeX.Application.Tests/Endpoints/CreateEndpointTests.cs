@@ -23,7 +23,7 @@ public sealed class CreateEndpointTests
             _groups,
             _pauses,
             new FakeCurrentUser(_tenantId),
-            _unitOfWork,
+            _unitOfWork, new FakeDashboardNotifier(),
             _time);
 
     [Fact]

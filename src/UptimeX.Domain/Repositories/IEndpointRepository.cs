@@ -4,8 +4,16 @@ using UptimeX.Shared;
 
 namespace UptimeX.Domain.Repositories;
 
+public sealed record EndpointStateCounts(int Online, int Offline, int Waiting, int Paused)
+{
+    public int Total => Online + Offline + Waiting + Paused;
+}
+
 public interface IEndpointRepository
 {
+    /// <summary>Endpoints não excluídos da organização, contados por estado.</summary>
+    Task<EndpointStateCounts> CountByStateAsync(Guid tenantId, CancellationToken cancellationToken = default);
+
     Task<Endpoint?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default);
 
     Task<PagedResult<Endpoint>> ListAsync(
